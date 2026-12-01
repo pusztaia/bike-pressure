@@ -1,6 +1,6 @@
 # Bicycle Tire Pressure Calculator
 
-A single-file, mobile-first bicycle tire pressure calculator designed for iPhone use. The calculator answers one practical question:
+A mobile-first bicycle tire pressure calculator designed for iPhone use. The calculator answers one practical question:
 
 **How much should I pump the tires in the garage so that the pressure is correct outside at the riding temperature?**
 
@@ -316,7 +316,7 @@ const tireWidths = {
 
 - The model is calibrated on Giant's calculator, which covers hookless road wheels only. Hooked rims use the same curve.
 - Giant also gives a hookless **minimum** pressure (50 PSI for 28c, 70 PSI for 23/25c). The calculator does not enforce it yet; it only applies the general 30 PSI floor.
-- Tire maximum pressure is stored per model, not per width.
+- Width- and rim-specific tire maximums are currently stored only for Continental GP5000 S TR / AS TR; other models use a single per-model maximum.
 
 ## Important Note
 

@@ -226,10 +226,10 @@ export function runPressureCalculation() {
     const wheelData = wheelsets[input.wheel];
     if (wheelData) {
         document.getElementById('safetyLabelVal').textContent = `MAX ${result.safeMax} PSI`;
-        if (wheelData.type !== 'hookless') {
-            document.getElementById('safetyLabelName').textContent =
-                result.safeMax < wheelData.limit ? 'Tire Max Limit' : 'Rim Max Limit';
-        }
+        document.getElementById('safetyLabelName').textContent =
+            result.safeMax < wheelData.limit
+                ? 'Tire Max Limit'
+                : wheelData.type === 'hookless' ? 'Hookless Limit' : 'Rim Max Limit';
     }
     document.getElementById('totalWeight').textContent = result.totalWeight.toFixed(1) + ' kg';
     const util = Math.round((Math.max(result.front.outside, result.rear.outside) / result.safeMax) * 100);
@@ -256,6 +256,8 @@ export function resetForm() {
 }
 
 export function initApp() {
+    document.getElementById('tireType')?.addEventListener('change', updateTireWidths, { passive: true });
+
     const inputs = ['riderWeight', 'bikeWeight', 'gearWeight', 'bottleCount', 'bottleWeight', 'surfaceSlider', 'ridePreference', 'ambientTemp', 'inflationTemp', 'tireType', 'tireWidth', 'rimWidth', 'customFRatio'];
     inputs.forEach(id => {
         const el = document.getElementById(id);
@@ -268,7 +270,6 @@ export function initApp() {
     document.getElementById('bikeSelect')?.addEventListener('change', updateBike);
     document.getElementById('wheelSelect')?.addEventListener('change', updateWheel);
     document.getElementById('weightDistroProfile')?.addEventListener('change', updateWeightDistro);
-    document.getElementById('tireType')?.addEventListener('change', updateTireWidths, { passive: true });
     document.getElementById('resetButton')?.addEventListener('click', resetForm);
 
     // Normalize "," to "." in the field itself once the user leaves it.

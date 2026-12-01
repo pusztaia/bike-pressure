@@ -22,10 +22,10 @@
 </head>
 <body>
     <!--
-        Tests for index.html. Open via a local server (file:// blocks iframe access):
+        Tests for index.html. Open via a local server (ES modules require HTTP):
           python -m http.server  ->  http://localhost:8000/tests.html
         Or headless:
-          msedge --headless=new --allow-file-access-from-files --virtual-time-budget=10000 --dump-dom file:///.../tests.html
+          msedge --headless=new --virtual-time-budget=10000 --dump-dom http://localhost:8000/tests.html
         The page title becomes "PASS n/n" or "FAIL x/n".
     -->
     <h1>Bicycle Pressure Calculator tests</h1>

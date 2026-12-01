@@ -140,7 +140,8 @@ export function computePressure(input) {
     const avgPSI = averagePressure({ ...input, totalWeight });
 
     const wheel = wheelsets[input.wheel];
-    const tireMax = tireMaxFor(input.tireType, input.tireWidth, wheel.type) ?? DEFAULT_TIRE_MAX_PSI;
+    const rawTireMax = tireMaxFor(input.tireType, input.tireWidth, wheel.type);
+    const tireMax = rawTireMax ?? DEFAULT_TIRE_MAX_PSI;
     const safeMax = Math.min(wheel.limit, tireMax);
 
     const wheelResult = share => {
@@ -155,7 +156,7 @@ export function computePressure(input) {
     return {
         totalWeight,
         safeMax,
-        tireMaxKnown: input.tireType in tireMaxPressure,
+        tireMaxKnown: rawTireMax !== undefined,
         front: wheelResult(input.frontRatio),
         rear: wheelResult(1 - input.frontRatio)
     };

@@ -22,7 +22,7 @@
     <!-- Fonts & Icons -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     
     <link rel="stylesheet" href="css/style.css">
 </head>
@@ -36,10 +36,10 @@
                 </span>
                 <span class="brand-name">Tire Pressure</span>
             </div>
-            <h1 id="bikeTitle">BMC Alpenchallenge 01 THREE</h1>
+            <h1 id="bikeTitle">Giant TCR Adv 0 Di2 2025</h1>
             <div class="badge-container">
                 <span id="setupBadge" class="badge active-tech">Tubeless</span>
-                <span id="rimBadge" class="badge safe-tech">Hooked Rim</span>
+                <span id="rimBadge" class="badge danger-tech">Hookless</span>
                 <span id="frameBadge" class="badge">Size L</span>
             </div>
         </header>
@@ -90,8 +90,8 @@
                     <div class="input-wrapper">
                         <label class="input-label" for="wheelSelect">Select Wheelset</label>
                         <select id="wheelSelect" class="select-highlight">
-                            <option value="dtc1800" selected>DT SWISS C 1800 SPLINE 23 DB (Hooked)</option>
-                            <option value="slr0">Giant/CADEX SLR 0 (Hookless)</option>
+                            <option value="dtc1800">DT SWISS C 1800 SPLINE 23 DB (Hooked)</option>
+                            <option value="slr0" selected>Giant/CADEX SLR 0 (Hookless)</option>
                             <option value="dtswiss">DT Swiss PR 1600 32 (Hooked)</option>
                         </select>
                     </div>
@@ -118,11 +118,11 @@
                         <label class="input-label" for="tireType">Tire Model</label>
                         <select id="tireType">
                             <optgroup label="Panaracer">
-                                <option value="panaracer_gravelking_slick" selected>Gravelking Slick TLC (32c)</option>
+                                <option value="panaracer_gravelking_slick">Gravelking Slick TLC (32c)</option>
                                 <option value="panaracer_agilest">Agilest TLR</option>
                             </optgroup>
                             <optgroup label="CADEX / Giant">
-                                <option value="cadex_race">CADEX Race GC</option>
+                                <option value="cadex_race" selected>CADEX Race GC</option>
                                 <option value="cadex_classics">CADEX Classics</option>
                                 <option value="giant_gavia_course">Giant Gavia Course (0/1)</option>
                                 <option value="giant_gavia_fondo">Giant Gavia Fondo (0/1)</option>
@@ -158,9 +158,9 @@
                         <label class="input-label" for="tireWidth">Tire Width</label>
                         <select id="tireWidth">
                             <option value="25">25c (Min for Hookless)</option>
-                            <option value="28">28c (Recommended)</option>
+                            <option value="28" selected>28c (Recommended)</option>
                             <option value="30">30c</option>
-                            <option value="32" selected>32c (Comfort)</option>
+                            <option value="32">32c (Comfort)</option>
                         </select>
                     </div>
                 </div>
