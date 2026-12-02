@@ -176,8 +176,6 @@ export function updateWheel() {
     if (wData.type === 'hookless') {
         badge.textContent = 'Hookless';
         badge.className = 'badge danger-tech';
-        document.getElementById('safetyLabelName').textContent = "Hookless Limit";
-        document.getElementById('safetyLabelVal').textContent = `MAX ${wData.limit} PSI`;
         document.getElementById('safetyLabelVal').style.color = "var(--danger)";
         box.className = "warning-box";
         header.textContent = 'Safety Protocols (Strict)';
@@ -185,8 +183,6 @@ export function updateWheel() {
     } else {
         badge.textContent = 'Hooked Rim';
         badge.className = 'badge safe-tech';
-        document.getElementById('safetyLabelName').textContent = "Rim Max Limit";
-        document.getElementById('safetyLabelVal').textContent = "High Pressure OK";
         document.getElementById('safetyLabelVal').style.color = "var(--ok)";
         box.className = "warning-box safe-mode";
         header.textContent = 'Tubeless Protocols';

@@ -166,6 +166,18 @@
             setValue('tireType', 'cadex_race', 'change');
             check('Switching to CADEX on 32c falls back to 28c', $('tireWidth').value === '28');
 
+            // A tire rated below the hookless rim limit names the tire as the limit.
+            setValue('wheelSelect', 'slr0', 'change');
+            setValue('tireType', 'conti_gp5000str', 'change');
+            setValue('tireWidth', '30', 'change');
+            check('GP5000 30c on hookless shows Tire Max Limit 65 PSI',
+                $('safetyLabelName').textContent === 'Tire Max Limit' && $('safetyLabelVal').textContent === 'MAX 65 PSI',
+                `${$('safetyLabelName').textContent} ${$('safetyLabelVal').textContent}`);
+            setValue('tireType', 'cadex_race', 'change');
+            check('CADEX on hookless shows Hookless Limit 73 PSI',
+                $('safetyLabelName').textContent === 'Hookless Limit' && $('safetyLabelVal').textContent === 'MAX 73 PSI');
+            setValue('tireWidth', '28', 'change');
+
             setValue('ambientTemp', '0');
             check('0 °C outside raises the garage pressure', num('inflationFrontPSI') > 60.7, $('inflationFrontPSI').textContent);
 
