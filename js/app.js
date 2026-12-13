@@ -9,7 +9,8 @@ import {
     HOOKLESS_MAX_PSI,
     PSI_PER_BAR,
     clamp,
-    computePressure
+    computePressure,
+    mtbStyleFactor
 } from './model.js';
 
 import { initChart, updateChart } from './chart.js';
@@ -72,6 +73,7 @@ export function restoreSettings(settings = loadSettings()) {
         return true;
     };
 
+    if (settings.bikeSelect in bikes || settings.bikeSelect in myBikes) setBikeKind(bikeKindOf(settings.bikeSelect));
     if (restoreSelect('bikeSelect')) updateBike();
     if (restoreSelect('wheelSelect')) updateWheel();
     if (restoreSelect('tireType')) updateTireWidths();
@@ -232,6 +234,7 @@ export function saveMyBike() {
     };
     storeMyBikes();
     renderMyBikes();
+    setBikeKind(bikeKindOf(id));
     document.getElementById('bikeSelect').value = id;
     toggleSaveBike(false);
     updateBike();
@@ -246,8 +249,44 @@ export function deleteMyBike() {
     storeMyBikes();
     select.value = 'tcr2025';
     renderMyBikes();
+    setBikeKind(bikeKindOf(select.value));
     updateBike();
     saveSettings();
+}
+
+// Bike type (Road / MTB): the bike, wheel and tire menus show only that type.
+const isMtbTire = tire => tire in mtbStyleFactor;
+const bikeKindOf = key => (isMtbTire((bikes[key] ?? myBikes[key])?.defaultTire) ? 'mtb' : 'road');
+
+export function setBikeKind(kind) {
+    const show = (option, isMtb) => {
+        const ok = (kind === 'mtb') === isMtb;
+        option.hidden = !ok;
+        option.disabled = !ok;
+    };
+    const bikeSelect = document.getElementById('bikeSelect');
+    Array.from(bikeSelect.options).forEach(o => show(o, bikeKindOf(o.value) === 'mtb'));
+    Array.from(document.getElementById('wheelSelect').options).forEach(o => show(o, !!wheelsets[o.value]?.mtb));
+    Array.from(document.getElementById('tireType').options).forEach(o => show(o, isMtbTire(o.value)));
+    document.querySelectorAll('#bikeSelect optgroup, #wheelSelect optgroup, #tireType optgroup').forEach(group => {
+        group.hidden = !Array.from(group.children).some(o => !o.hidden);
+    });
+
+    const label = kind === 'mtb' ? 'MTB' : 'Road';
+    document.getElementById('kindLabel').textContent = label;
+    document.getElementById('kindButton').setAttribute('aria-label', 'Bike type: ' + label);
+    document.querySelectorAll('#kindMenu [data-kind]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.kind === kind)));
+
+    // The selected bike is of the other type: switch to the first bike of this type.
+    if (bikeSelect.selectedOptions[0]?.disabled) {
+        bikeSelect.value = Array.from(bikeSelect.options).find(o => !o.disabled).value;
+        updateBike();
+    }
+}
+
+function toggleKindMenu(open = document.getElementById('kindMenu').hidden) {
+    document.getElementById('kindMenu').hidden = !open;
+    document.getElementById('kindButton').setAttribute('aria-expanded', String(open));
 }
 
 export function updateBike() {
@@ -409,6 +448,7 @@ export function resetForm() {
         el.classList.remove('input-invalid');
     });
     document.getElementById('bikeSelect').value = 'tcr2025';
+    setBikeKind('road');
     updateBike();
     clearSettings();
 
@@ -436,6 +476,14 @@ export function initApp() {
     document.getElementById('bikeSelect')?.addEventListener('change', updateBike);
     document.getElementById('wheelSelect')?.addEventListener('change', updateWheel);
     document.getElementById('weightDistroProfile')?.addEventListener('change', updateWeightDistro);
+    // The top-left icon reloads the app. Settings are already saved; the service
+    // worker is asked for a fresh copy first, and offline the cached app loads.
+    document.getElementById('reloadButton')?.addEventListener('click', async () => {
+        try {
+            await (await navigator.serviceWorker?.getRegistration())?.update();
+        } catch { /* offline: reload from the cache */ }
+        location.reload();
+    });
     document.getElementById('resetButton')?.addEventListener('click', resetForm);
     document.getElementById('saveBikeButton')?.addEventListener('click', () => toggleSaveBike());
     document.getElementById('saveBikeConfirm')?.addEventListener('click', saveMyBike);
@@ -444,6 +492,23 @@ export function initApp() {
         if (event.key === 'Escape') toggleSaveBike(false);
     });
     document.getElementById('deleteBikeButton')?.addEventListener('click', deleteMyBike);
+    document.getElementById('kindButton')?.addEventListener('click', () => toggleKindMenu());
+    document.querySelectorAll('#kindMenu [data-kind]').forEach(button => button.addEventListener('click', () => {
+        setBikeKind(button.dataset.kind);
+        toggleKindMenu(false);
+        saveSettings();
+        document.getElementById('kindButton').focus();
+    }));
+    // Close the menu on a tap outside it or on Escape.
+    document.addEventListener('click', event => {
+        if (!event.target.closest('.kind-picker')) toggleKindMenu(false);
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && !document.getElementById('kindMenu').hidden) {
+            toggleKindMenu(false);
+            document.getElementById('kindButton').focus();
+        }
+    });
     document.getElementById('undoReset')?.addEventListener('click', undoReset);
 
     // Normalize "," to "." in the field itself once the user leaves it.
@@ -463,6 +528,7 @@ export function initApp() {
     renderMyBikes();
     initChart();
     updateBike();
+    setBikeKind('road');
     restoreSettings();
 
     // Save after every user change; listeners above have already updated dependent fields.

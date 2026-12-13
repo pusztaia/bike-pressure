@@ -216,6 +216,22 @@
             setValue('bikeSelect', 'bmc_ac01', 'change');
             check('BMC uses hooked rim and 32c', $('rimBadge').textContent.includes('Hooked') && $('tireWidth').value === '32');
 
+            // Bike type picker: MTB shows only MTB bikes, wheels and tires.
+            $('kindButton').click();
+            check('Bike type button opens the menu', !$('kindMenu').hidden && $('kindButton').getAttribute('aria-expanded') === 'true');
+            doc.querySelector('#kindMenu [data-kind="mtb"]').click();
+            settle(win);
+            const enabled = id => Array.from($(id).options).filter(o => !o.disabled).map(o => o.value);
+            check('Picking MTB switches to an MTB bike and closes the menu',
+                $('bikeSelect').value === 'mtb_generic' && $('kindLabel').textContent === 'MTB' && $('kindMenu').hidden, $('bikeSelect').value);
+            check('MTB hides road bikes, wheels and tires',
+                !enabled('bikeSelect').includes('tcr2025') && !enabled('wheelSelect').includes('slr0') && !enabled('tireType').includes('cadex_race')
+                && enabled('tireType').includes('mtb_trail'));
+            $('kindButton').click();
+            doc.querySelector('#kindMenu [data-kind="road"]').click();
+            settle(win);
+            check('Picking Road switches back to a road bike', $('bikeSelect').value === 'tcr2025' && enabled('wheelSelect').includes('slr0') && !enabled('wheelSelect').includes('mtb'));
+
             setValue('riderWeight', '77.5');
             setValue('bikeSelect', 'mtb_generic', 'change');
             const enabledWidths = () => Array.from($('tireWidth').options).filter(o => !o.disabled).map(o => o.value).join(',');
