@@ -62,11 +62,26 @@
                     <div class="input-wrapper">
                         <label class="input-label" for="bikeSelect">Select Bike</label>
                         <select id="bikeSelect" class="select-highlight">
-                            <option value="tcr2025" selected>Giant TCR Adv 0 Di2 2025 (L)</option>
-                            <option value="bmc_ac01">BMC Alpenchallenge 01 THREE (L)</option>
-                            <option value="tcr2022">Giant TCR Advanced 2022 (L)</option>
-                            <option value="mtb_generic">Mountain Bike (generic 29")</option>
+                            <optgroup label="Built-in">
+                                <option value="tcr2025" selected>Giant TCR Adv 0 Di2 2025 (L)</option>
+                                <option value="bmc_ac01">BMC Alpenchallenge 01 THREE (L)</option>
+                                <option value="tcr2022">Giant TCR Advanced 2022 (L)</option>
+                                <option value="mtb_generic">Mountain Bike (generic 29")</option>
+                            </optgroup>
                         </select>
+                    </div>
+
+                    <!-- Saves the bike fields of this form (weight, wheel, rim, tire, width, split) under a name. -->
+                    <div class="btn-group bike-actions">
+                        <button id="saveBikeButton" class="btn-reset" type="button" aria-expanded="false" aria-controls="saveBikeRow">Save as bike</button>
+                        <button id="deleteBikeButton" class="btn-reset" type="button" hidden>Delete bike</button>
+                    </div>
+                    <div class="field-row save-bike-row" id="saveBikeRow" hidden>
+                        <div class="input-wrapper">
+                            <label class="input-label" for="bikeName">Bike name</label>
+                            <input type="text" id="bikeName" maxlength="40" autocomplete="off" placeholder="e.g. Enduro Hope">
+                        </div>
+                        <button id="saveBikeConfirm" type="button" class="btn-primary">Save</button>
                     </div>
                     
                     <div class="input-wrapper">

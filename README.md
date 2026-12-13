@@ -58,6 +58,10 @@ Values outside these ranges are highlighted and clamped to the nearest limit. An
 | TCR Advanced 2022 | 8.4 kg | DT Swiss PR 1600 32 | Hooked, 18 mm | Giant Gavia Course | 28c | Road Race, 48/52 |
 | Mountain Bike (generic 29") | 14 kg | Generic MTB rim | 30 mm, 35 PSI cap | Trail tire (standard casing) | 2.4" | Mountain Bike, 48.5/51.5 |
 
+### My bikes
+
+Anyone can save their own bikes. Set the bike fields in the form (bike weight, weight split, wheelset, rim inner width, tire, width), press **Save as bike**, enter a name and press **Save**. The bike appears under **My bikes** in *Select Bike*; saving again with the same name overwrites it, and **Delete bike** removes it. The built-in bikes stay as starting points and cannot be changed. Saved bikes live only in this browser (localStorage key `bike-pressure-bikes-v1`); rider, gear, bottles, surface and temperatures are not part of a bike.
+
 ## What the Calculator Considers
 
 - Rider weight

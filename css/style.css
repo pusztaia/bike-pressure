@@ -159,7 +159,7 @@ h1 {
     margin-bottom: 6px;
 }
 
-input[inputmode="decimal"], input[inputmode="numeric"], select {
+input[inputmode="decimal"], input[inputmode="numeric"], input[type="text"]#bikeName, select {
     width: 100%; min-height: 48px; padding: 12px 14px;
     background: var(--bg); color: var(--text);
     border: 1px solid var(--border-strong); border-radius: var(--radius-md);
@@ -169,8 +169,8 @@ input[inputmode="decimal"], input[inputmode="numeric"], select {
     transition: border-color 0.15s var(--ease), box-shadow 0.15s var(--ease), background 0.15s var(--ease);
     touch-action: manipulation;
 }
-input[inputmode="decimal"]:hover, input[inputmode="numeric"]:hover, select:hover { border-color: rgba(255, 255, 255, 0.28); }
-input[inputmode="decimal"]:focus, input[inputmode="numeric"]:focus, select:focus {
+input[inputmode="decimal"]:hover, input[inputmode="numeric"]:hover, #bikeName:hover, select:hover { border-color: rgba(255, 255, 255, 0.28); }
+input[inputmode="decimal"]:focus, input[inputmode="numeric"]:focus, #bikeName:focus, select:focus {
     outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255, 122, 26, 0.25);
 }
 
@@ -208,6 +208,12 @@ input[type=range]::-moz-range-thumb {
 
 /* Buttons */
 .btn-group { display: flex; gap: 10px; }
+.btn-primary { background: var(--accent); color: var(--bg); border: 1px solid var(--accent); }
+.btn-primary:hover { background: var(--accent-strong); }
+.bike-actions { margin-bottom: 14px; }
+.save-bike-row { align-items: end; }
+.save-bike-row button { margin-bottom: 14px; }
+.save-bike-row[hidden] { display: none; }
 button {
     font-family: var(--font); font-size: 14px; font-weight: 600; min-height: 48px;
     padding: 12px 16px; border-radius: var(--radius-md); cursor: pointer; width: 100%;

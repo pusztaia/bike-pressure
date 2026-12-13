@@ -19,6 +19,7 @@ import { initChart, updateChart } from './chart.js';
 const storeParam = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('store') : null;
 const SETTINGS_ENABLED = storeParam !== 'off';
 const SETTINGS_KEY = 'bike-pressure-settings-v1' + (storeParam && SETTINGS_ENABLED ? ':' + storeParam : '');
+const BIKES_KEY = SETTINGS_KEY.replace('settings', 'bikes');
 
 // Restored in this order: a bike sets its wheel, tire and weight defaults,
 // a wheel sets its rim width, and a tire limits the widths on offer.
@@ -159,9 +160,100 @@ export function updateWeightDistro() {
     calculatePressure();
 }
 
+// Bikes saved by the user, in the same shape as the built-in `bikes`, plus the
+// rim width and manual front ratio. Kept in memory when storage is unavailable.
+let myBikes = loadMyBikes();
+
+function loadMyBikes() {
+    if (!SETTINGS_ENABLED) return {};
+    try {
+        const saved = JSON.parse(localStorage.getItem(BIKES_KEY));
+        // Skip entries that are not bikes (edited or damaged storage).
+        return Object.fromEntries(Object.entries(saved ?? {}).filter(([, bike]) => typeof bike?.name === 'string'));
+    } catch {
+        return {};
+    }
+}
+
+function storeMyBikes() {
+    if (!SETTINGS_ENABLED) return;
+    try {
+        localStorage.setItem(BIKES_KEY, JSON.stringify(myBikes));
+    } catch { /* kept for this visit only */ }
+}
+
+// Lists the saved bikes under "My bikes" in the bike menu.
+function renderMyBikes() {
+    const select = document.getElementById('bikeSelect');
+    select.querySelector('optgroup.my-bikes')?.remove();
+    const entries = Object.entries(myBikes).sort(([, a], [, b]) => a.name.localeCompare(b.name));
+    if (entries.length) {
+        const group = document.createElement('optgroup');
+        group.label = 'My bikes';
+        group.className = 'my-bikes';
+        entries.forEach(([id, bike]) => group.append(new Option(bike.name, id)));
+        select.append(group);
+    }
+    document.getElementById('deleteBikeButton').hidden = !(select.value in myBikes);
+}
+
+function toggleSaveBike(open = document.getElementById('saveBikeRow').hidden) {
+    const row = document.getElementById('saveBikeRow');
+    row.hidden = !open;
+    document.getElementById('saveBikeButton').setAttribute('aria-expanded', String(open));
+    if (open) {
+        const current = myBikes[document.getElementById('bikeSelect').value];
+        const name = document.getElementById('bikeName');
+        name.value = current?.name ?? '';
+        name.focus();
+    }
+}
+
+// Saves the bike fields of the form; the same name overwrites that bike.
+export function saveMyBike() {
+    const name = document.getElementById('bikeName').value.trim();
+    if (!name) {
+        document.getElementById('bikeName').focus();
+        return;
+    }
+    const value = id => document.getElementById(id).value;
+    const id = Object.keys(myBikes).find(key => myBikes[key].name === name) ?? 'my_' + Date.now().toString(36);
+    myBikes[id] = {
+        name,
+        weight: readNumber('bikeWeight'),
+        defaultWheel: value('wheelSelect'),
+        rimWidth: readNumber('rimWidth'),
+        distroProfile: value('weightDistroProfile'),
+        customFRatio: readNumber('customFRatio'),
+        defaultTire: value('tireType'),
+        defaultTireWidth: parseFloat(value('tireWidth')),
+        frameSize: '',
+        tireSetup: 'Tubeless'
+    };
+    storeMyBikes();
+    renderMyBikes();
+    document.getElementById('bikeSelect').value = id;
+    toggleSaveBike(false);
+    updateBike();
+    saveSettings();
+}
+
+export function deleteMyBike() {
+    const select = document.getElementById('bikeSelect');
+    const bike = myBikes[select.value];
+    if (!bike || !confirm(`Delete "${bike.name}"?`)) return;
+    delete myBikes[select.value];
+    storeMyBikes();
+    select.value = 'tcr2025';
+    renderMyBikes();
+    updateBike();
+    saveSettings();
+}
+
 export function updateBike() {
     const bikeKey = document.getElementById('bikeSelect').value;
-    const bikeData = bikes[bikeKey];
+    const bikeData = bikes[bikeKey] ?? myBikes[bikeKey];
+    document.getElementById('deleteBikeButton').hidden = !(bikeKey in myBikes);
     if (!bikeData) return;
     document.getElementById('bikeWeight').value = bikeData.weight;
     document.getElementById('bikeTitle').textContent = bikeData.name;
@@ -174,6 +266,9 @@ export function updateBike() {
     document.getElementById('tireWidth').value = String(bikeData.defaultTireWidth);
     updateTireWidths();
     updateWheel();
+    // A saved bike keeps its own rim width and front ratio over the wheel's defaults.
+    if (bikeData.rimWidth) document.getElementById('rimWidth').value = bikeData.rimWidth;
+    if (bikeData.customFRatio) document.getElementById('customFRatio').value = bikeData.customFRatio;
 }
 
 // Only offer the widths the selected tire model is made in.
@@ -342,6 +437,13 @@ export function initApp() {
     document.getElementById('wheelSelect')?.addEventListener('change', updateWheel);
     document.getElementById('weightDistroProfile')?.addEventListener('change', updateWeightDistro);
     document.getElementById('resetButton')?.addEventListener('click', resetForm);
+    document.getElementById('saveBikeButton')?.addEventListener('click', () => toggleSaveBike());
+    document.getElementById('saveBikeConfirm')?.addEventListener('click', saveMyBike);
+    document.getElementById('bikeName')?.addEventListener('keydown', event => {
+        if (event.key === 'Enter') saveMyBike();
+        if (event.key === 'Escape') toggleSaveBike(false);
+    });
+    document.getElementById('deleteBikeButton')?.addEventListener('click', deleteMyBike);
     document.getElementById('undoReset')?.addEventListener('click', undoReset);
 
     // Normalize "," to "." in the field itself once the user leaves it.
@@ -358,6 +460,7 @@ export function initApp() {
         new IntersectionObserver(([entry]) => { summary.hidden = entry.isIntersecting; }).observe(mainResult);
     }
 
+    renderMyBikes();
     initChart();
     updateBike();
     restoreSettings();

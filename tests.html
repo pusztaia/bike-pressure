@@ -300,6 +300,47 @@
             check('Corrupt saved data is ignored', frame.contentWindow.document.getElementById('riderWeight').value === '77.5');
             frame.remove();
             localStorage.removeItem(STORE_SLOT);
+
+            // My bikes: save the form as a named bike, reload, select it, delete it.
+            const BIKES_SLOT = 'bike-pressure-bikes-v1:test';
+            localStorage.removeItem(BIKES_SLOT);
+            frame = await loadApp();
+            win = frame.contentWindow;
+            let doc = win.document;
+            change(win, 'bikeSelect', 'mtb_generic', 'change');
+            change(win, 'wheelSelect', 'hope_fortus30', 'change');
+            change(win, 'rimWidth', '31', 'input');
+            change(win, 'tireType', 'mtb_enduro', 'change');
+            change(win, 'tireWidth', '2.5', 'change');
+            change(win, 'bikeWeight', '15.2', 'input');
+            doc.getElementById('saveBikeButton').click();
+            doc.getElementById('bikeName').value = 'Enduro Hope';
+            doc.getElementById('saveBikeConfirm').click();
+            settle(win);
+            check('Saved bike is listed, selected and named in the title',
+                doc.getElementById('bikeSelect').selectedOptions[0].textContent === 'Enduro Hope' && doc.getElementById('bikeTitle').textContent === 'Enduro Hope'
+                && !doc.getElementById('deleteBikeButton').hidden && doc.getElementById('saveBikeRow').hidden);
+            change(win, 'bikeSelect', 'tcr2025', 'change');
+            frame.remove();
+
+            frame = await loadApp();
+            win = frame.contentWindow;
+            doc = win.document;
+            const mine = Array.from(doc.getElementById('bikeSelect').options).find(o => o.textContent === 'Enduro Hope');
+            check('Saved bike survives a reload', !!mine);
+            change(win, 'bikeSelect', mine?.value, 'change');
+            const v = id => doc.getElementById(id).value;
+            check('Saved bike brings back its wheel, rim, tire, width and weight',
+                v('wheelSelect') === 'hope_fortus30' && v('rimWidth') === '31' && v('tireType') === 'mtb_enduro' && v('tireWidth') === '2.5' && v('bikeWeight') === '15.2',
+                ['wheelSelect', 'rimWidth', 'tireType', 'tireWidth', 'bikeWeight'].map(v).join(' / '));
+            win.confirm = () => true;
+            doc.getElementById('deleteBikeButton').click();
+            check('Deleting a bike removes it and goes back to the default bike',
+                !Array.from(doc.getElementById('bikeSelect').options).some(o => o.textContent === 'Enduro Hope') && v('bikeSelect') === 'tcr2025'
+                && !doc.querySelector('#bikeSelect optgroup.my-bikes'));
+            frame.remove();
+            localStorage.removeItem(BIKES_SLOT);
+            localStorage.removeItem(STORE_SLOT);
         }
 
         async function run() {
