@@ -117,7 +117,7 @@ test('Safety limits and clamping', () => {
     const light = M.computePressure(baseInput({ riderWeight: 40, tireWidth: 32, rimWidth: 30, surface: 4, preference: -1 }));
     assert.ok(light.front.outside >= M.MIN_PRESSURE_PSI, `Pressure never drops below ${M.MIN_PRESSURE_PSI} PSI`);
 
-    assert.equal(M.computePressure(baseInput({ tireType: 'nope' })).tireMaxKnown, false, 'Unknown tire is reported');
+    assert.equal(M.computePressure(baseInput({ tireType: 'nope' })).safeMax, M.DEFAULT_TIRE_MAX_PSI, 'Unknown tire gets the default max');
 });
 
 // SRAM guide, MTB, 29" hookless, standard casing, 14 kg bike (queried 2026-12).
@@ -155,7 +155,7 @@ test('DT Swiss MTB limit by tire width', () => {
 test('Rim limit for widths the rim table does not list', () => {
     const dt = M.wheelsets.dt_e1900;
     assert.equal(M.rimLimitFor(dt, 2.35), 38, '2.35" takes the 2.4" row');
-    assert.equal(M.rimLimitFor(dt, 2.25), 38, '2.25" takes the 2.3" row');
+    assert.equal(M.rimLimitFor(dt, 2.25), 38, '2.25" takes the 2.4" row');
     assert.equal(M.rimLimitFor(dt, 2.8), 32, 'wider than the table takes the widest row');
     assert.equal(M.rimLimitFor(M.wheelsets.hope_fortus30, 2.35), 55, 'no table: the rim limit');
 });

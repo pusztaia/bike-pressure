@@ -745,14 +745,9 @@ export function initApp() {
     }
 }
 
-// Expose on window for tests / backwards compatibility
+// tests.html runs the pending recalculation directly (see settle there).
 if (typeof window !== 'undefined') {
     window.runPressureCalculation = runPressureCalculation;
-    window.calculatePressure = calculatePressure;
-    window.updateBike = updateBike;
-    window.updateWheel = updateWheel;
-    window.resetForm = resetForm;
-    window.restoreSettings = restoreSettings;
 }
 
 // Auto-run if loaded in document

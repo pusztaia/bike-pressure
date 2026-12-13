@@ -165,9 +165,9 @@ export const bikes = {
 // ETRTO maximum for hookless rims: 5 bar.
 export const HOOKLESS_MAX_PSI = 73;
 
-// DT Swiss tubeless maximum by tire width (inches -> PSI). 2.3" is not listed;
-// it takes the 2.4" value to stay on the safe side.
-export const DT_MTB_TL_MAX = { 2.2: 41, 2.3: 38, 2.4: 38, 2.5: 35, 2.6: 32 };
+// DT Swiss tubeless maximum by tire width (inches -> PSI). Unlisted widths
+// (2.25", 2.3", 2.35") take the next wider row via rimLimitFor().
+export const DT_MTB_TL_MAX = { 2.2: 41, 2.4: 38, 2.5: 35, 2.6: 32 };
 
 export const wheelsets = {
     'dtc1800': { type: 'hooked', limit: 110, name: 'Hooked Rim', w: 22 },
@@ -268,16 +268,15 @@ export function computePressure(input) {
         const mtb = tireType in mtbStyleFactor;
         const avgPSI = (mtb ? mtbAveragePressure : averagePressure)({ ...input, tireType, tireWidth, totalWeight, rimType: wheel.type });
         const minPSI = mtb ? MTB_MIN_PSI : MIN_PRESSURE_PSI;
-        const rawTireMax = tireMaxFor(tireType, tireWidth, wheel.type);
         const rimMax = rimLimitFor(wheel, tireWidth);
-        const safeMax = Math.min(rimMax, rawTireMax ?? DEFAULT_TIRE_MAX_PSI);
+        const safeMax = Math.min(rimMax, tireMaxFor(tireType, tireWidth, wheel.type) ?? DEFAULT_TIRE_MAX_PSI);
 
         const target = clamp(2 * avgPSI * share, minPSI, safeMax);
         const requiredGarage = convertGaugePressure(target, input.outsideTemp, input.garageTemp);
         const garage = clamp(requiredGarage, minPSI, safeMax);
         const outside = clamp(convertGaugePressure(garage, input.garageTemp, input.outsideTemp), minPSI, safeMax);
         const hitLimit = requiredGarage > safeMax || target >= safeMax - 0.5;
-        return { target, garage, outside, hitLimit, safeMax, rimMax, tireMaxKnown: rawTireMax !== undefined };
+        return { target, garage, outside, hitLimit, safeMax, rimMax };
     };
 
     const front = wheelResult(input.tireType, input.tireWidth, input.frontRatio);
@@ -290,36 +289,7 @@ export function computePressure(input) {
         // The lower of the two wheels' limits, for the label and the chart.
         safeMax: Math.min(front.safeMax, rear.safeMax),
         rimMax: Math.min(front.rimMax, rear.rimMax),
-        tireMaxKnown: front.tireMaxKnown,
         front,
         rear
     };
 }
-
-const PressureModel = {
-    tireWidths,
-    tireMaxPressure,
-    tireMaxByWidth,
-    tireMaxFor,
-    DEFAULT_TIRE_MAX_PSI,
-    bikes,
-    HOOKLESS_MAX_PSI,
-    wheelsets,
-    weightDistributionRatios,
-    ATMOSPHERIC_PSI,
-    PSI_PER_BAR,
-    MIN_PRESSURE_PSI,
-    clamp,
-    toKelvin,
-    convertGaugePressure,
-    surfaceAdjustment,
-    preferenceAdjustment,
-    averagePressure,
-    computePressure
-};
-
-if (typeof window !== 'undefined') {
-    window.PressureModel = PressureModel;
-}
-
-export default PressureModel;

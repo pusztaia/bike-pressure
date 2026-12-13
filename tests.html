@@ -75,62 +75,6 @@
             };
         }
 
-        function testModel(M) {
-            // Giant hookless calculator, 78 kg rider (queried 2026-10).
-            const giant = [
-                [25, 19.4, 83], [25, 22.4, 79], [28, 19.4, 65], [28, 22.4, 61], [28, 25, 53],
-                [30, 22.4, 56], [30, 25, 50], [32, 19.4, 55], [32, 22.4, 51], [32, 25, 47]
-            ];
-            giant.forEach(([tireWidth, rimWidth, psi]) => {
-                const r = M.computePressure(baseInput({ tireWidth, rimWidth }));
-                // Giant rounds to whole PSI, so allow a little over 2.
-                near(`Giant ${tireWidth}c / ${rimWidth} mm`, r.front.outside, psi, 2.05);
-            });
-            [[60, 56], [100, 66], [110, 68]].forEach(([rider, psi]) => {
-                const r = M.computePressure(baseInput({ riderWeight: rider }));
-                near(`Giant 28c / 22.4 mm, ${rider} kg rider`, r.front.outside, psi, 1.5);
-            });
-
-            const warm = M.computePressure(baseInput({ garageTemp: 24, outsideTemp: 15 }));
-            near('Garage 24 °C -> outside 15 °C needs more pressure (absolute)',
-                warm.front.garage, (61 + 14.7) * (297.15 / 288.15) - 14.7, 0.6);
-            near('Pumped garage pressure cools to the outside goal', warm.front.outside, warm.front.target, 0.01);
-
-            const zero = M.computePressure(baseInput({ garageTemp: 24, outsideTemp: 0 }));
-            check('0 °C outside is not treated as missing', zero.front.garage > warm.front.garage + 1,
-                `0 °C garage ${zero.front.garage.toFixed(1)}, 15 °C garage ${warm.front.garage.toFixed(1)}`);
-
-            const same = M.computePressure(baseInput());
-            near('Equal temperatures: garage equals outside', same.front.garage, same.front.outside, 0.01);
-
-            const split = M.computePressure(baseInput({ frontRatio: 0.47 }));
-            near('Front ratio 0.47 splits front/rear 47/53', split.front.target / (split.front.target + split.rear.target), 0.47, 0.001);
-
-            const heavy = M.computePressure(baseInput({ riderWeight: 140, wheel: 'slr0', tireType: 'cadex_race', garageTemp: 24, outsideTemp: 5 }));
-            check('Hookless caps garage pressure at 73 PSI', heavy.rear.garage <= M.HOOKLESS_MAX_PSI + 1e-9, `rear garage ${heavy.rear.garage.toFixed(1)}`);
-            check('Hookless cap is flagged', heavy.rear.hitLimit);
-            check('Safe max is min(rim, tire)', heavy.safeMax === 73);
-
-            const gravel = M.computePressure(baseInput({ tireType: 'panaracer_gravelking_slick', riderWeight: 140 }));
-            check('Tire rated max (75) caps a hooked rim', gravel.safeMax === 75 && gravel.rear.garage <= 75);
-
-            const light = M.computePressure(baseInput({ riderWeight: 40, tireWidth: 32, rimWidth: 30, surface: 4, preference: -1 }));
-            check('Pressure never drops below 30 PSI', light.front.outside >= M.MIN_PRESSURE_PSI);
-
-            check('Unknown tire is reported', M.computePressure(baseInput({ tireType: 'nope' })).tireMaxKnown === false);
-
-            // Continental rates each width and rim type separately.
-            const max = (tireType, tireWidth, wheel) => M.computePressure(baseInput({ tireType, tireWidth, wheel })).safeMax;
-            check('GP5000 S TR hooked max: 25c 109, 28c 95, 30c 73',
-                max('conti_gp5000str', 25, 'dtc1800') === 109 && max('conti_gp5000str', 28, 'dtc1800') === 95 && max('conti_gp5000str', 30, 'dtc1800') === 73);
-            check('GP5000 S TR hookless max: 28c 73, 30c 65, 32c 65',
-                max('conti_gp5000str', 28, 'slr0') === 73 && max('conti_gp5000str', 30, 'slr0') === 65 && max('conti_gp5000str', 32, 'slr0') === 65);
-            check('GP5000 AS TR max: 32c 73 hooked, 65 hookless',
-                max('conti_gp5000astr', 32, 'dtc1800') === 73 && max('conti_gp5000astr', 32, 'slr0') === 65);
-            check('Road Race profile is 48/52', M.weightDistributionRatios.road_race === 0.48);
-            check('Rough surface lowers pressure by 8 PSI', M.surfaceAdjustment(4) === -8 && M.surfaceAdjustment(1) === 0);
-        }
-
         // The app batches recalculation into requestAnimationFrame, which headless
         // browsers may never fire for an iframe; run the pending update directly.
         const settle = win => win.runPressureCalculation();
@@ -464,7 +408,6 @@
 
         async function run() {
             try {
-                testModel(PressureModel);
                 const iframe = document.getElementById('app');
                 const win = iframe.contentWindow;
 
