@@ -121,7 +121,7 @@ At 89 kg: 28 mm 78.0, 30 mm 70.0, 32 mm 63.3, 34 mm 57.3; new pavement 74.0, wor
 
 Rims narrower than 19.4 mm (e.g. the 18 mm DT Swiss PR 1600) are extrapolated beyond Giant's data.
 
-The model lives in `averagePressure()` and `computePressure()` in [`js/model.js`](file:///c:/Users/puszt/Downloads/Python/_Sport/bike-pressure/js/model.js).
+The model lives in `averagePressure()` and `computePressure()` in [`js/model.js`](js/model.js).
 
 ## Mountain Bike Model
 
@@ -291,9 +291,9 @@ msedge --headless=new --virtual-time-budget=10000 --dump-dom http://localhost:80
 
 ## Customization
 
-Bike, wheelset, tire, and pressure-limit data can be edited in [`js/model.js`](file:///c:/Users/puszt/Downloads/Python/_Sport/bike-pressure/js/model.js).
+Bike, wheelset, tire, and pressure-limit data can be edited in [`js/model.js`](js/model.js).
 
-The dropdowns are plain HTML, so a new bike, wheelset, or tire also needs an `<option>` with the same key in the matching `<select>` (`bikeSelect`, `wheelSelect`, `tireType`) in [`index.html`](file:///c:/Users/puszt/Downloads/Python/_Sport/bike-pressure/index.html). Run `npm test` after changing the data.
+The dropdowns are plain HTML, so a new bike, wheelset, or tire also needs an `<option>` with the same key in the matching `<select>` (`bikeSelect`, `wheelSelect`, `tireType`) in [`index.html`](index.html). Run `npm test` after changing the data.
 
 ### Bikes
 

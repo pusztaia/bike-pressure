@@ -336,6 +336,26 @@
             check('Saved bike is listed, selected and named in the title',
                 doc.getElementById('bikeSelect').selectedOptions[0].textContent === 'Enduro Hope' && doc.getElementById('bikeTitle').textContent === 'Enduro Hope'
                 && !doc.getElementById('deleteBikeButton').hidden && doc.getElementById('saveBikeRow').hidden);
+
+            // Another window saves a bike after this one loaded; saving here must keep it.
+            const stored = JSON.parse(localStorage.getItem(BIKES_SLOT));
+            stored.my_other = { ...Object.values(stored)[0], name: 'From other window' };
+            localStorage.setItem(BIKES_SLOT, JSON.stringify(stored));
+            doc.getElementById('saveBikeButton').click();
+            doc.getElementById('bikeName').value = 'Second';
+            doc.getElementById('saveBikeConfirm').click();
+            const storedNames = Object.values(JSON.parse(localStorage.getItem(BIKES_SLOT))).map(b => b.name).sort().join(', ');
+            check('Saving keeps bikes saved in another window', storedNames === 'Enduro Hope, From other window, Second', storedNames);
+
+            // Another window deletes "Second"; saving here must not bring it back.
+            const afterDelete = JSON.parse(localStorage.getItem(BIKES_SLOT));
+            delete afterDelete[Object.keys(afterDelete).find(id => afterDelete[id].name === 'Second')];
+            localStorage.setItem(BIKES_SLOT, JSON.stringify(afterDelete));
+            doc.getElementById('saveBikeButton').click();
+            doc.getElementById('bikeName').value = 'Third';
+            doc.getElementById('saveBikeConfirm').click();
+            const namesAfterDelete = Object.values(JSON.parse(localStorage.getItem(BIKES_SLOT))).map(b => b.name).sort().join(', ');
+            check('A bike deleted in another window stays deleted', namesAfterDelete === 'Enduro Hope, From other window, Third', namesAfterDelete);
             change(win, 'bikeSelect', 'tcr2025', 'change');
             frame.remove();
 
@@ -353,7 +373,7 @@
             doc.getElementById('deleteBikeButton').click();
             check('Deleting a bike removes it and goes back to the default bike',
                 !Array.from(doc.getElementById('bikeSelect').options).some(o => o.textContent === 'Enduro Hope') && v('bikeSelect') === 'tcr2025'
-                && !doc.querySelector('#bikeSelect optgroup.my-bikes'));
+                && !Object.values(JSON.parse(localStorage.getItem(BIKES_SLOT))).some(b => b.name === 'Enduro Hope'));
             frame.remove();
             localStorage.removeItem(BIKES_SLOT);
             localStorage.removeItem(STORE_SLOT);

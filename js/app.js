@@ -166,14 +166,17 @@ export function updateWeightDistro() {
 // rim width and manual front ratio. Kept in memory when storage is unavailable.
 let myBikes = loadMyBikes();
 
-function loadMyBikes() {
-    if (!SETTINGS_ENABLED) return {};
+// The stored list wins, so saves and deletes from other windows count; `fallback`
+// is used when storage is off, empty or unreadable.
+function loadMyBikes(fallback = {}) {
+    if (!SETTINGS_ENABLED) return fallback;
     try {
         const saved = JSON.parse(localStorage.getItem(BIKES_KEY));
+        if (saved === null) return fallback;
         // Skip entries that are not bikes (edited or damaged storage).
-        return Object.fromEntries(Object.entries(saved ?? {}).filter(([, bike]) => typeof bike?.name === 'string'));
+        return Object.fromEntries(Object.entries(saved).filter(([, bike]) => typeof bike?.name === 'string'));
     } catch {
-        return {};
+        return fallback;
     }
 }
 
@@ -218,6 +221,8 @@ export function saveMyBike() {
         document.getElementById('bikeName').focus();
         return;
     }
+    // Another window (e.g. the installed app and a browser tab) may have changed the bikes since this one loaded.
+    myBikes = loadMyBikes(myBikes);
     const value = id => document.getElementById(id).value;
     const id = Object.keys(myBikes).find(key => myBikes[key].name === name) ?? 'my_' + Date.now().toString(36);
     myBikes[id] = {
@@ -245,6 +250,7 @@ export function deleteMyBike() {
     const select = document.getElementById('bikeSelect');
     const bike = myBikes[select.value];
     if (!bike || !confirm(`Delete "${bike.name}"?`)) return;
+    myBikes = loadMyBikes(myBikes);
     delete myBikes[select.value];
     storeMyBikes();
     select.value = 'tcr2025';
