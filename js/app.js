@@ -194,6 +194,7 @@ function storeMyBikes() {
 // Lists the saved bikes under "My bikes" in the bike menu.
 function renderMyBikes() {
     const select = document.getElementById('bikeSelect');
+    const current = select.value;
     select.querySelector('optgroup.my-bikes')?.remove();
     const entries = Object.entries(myBikes).sort(([, a], [, b]) => a.name.localeCompare(b.name));
     if (entries.length) {
@@ -203,6 +204,7 @@ function renderMyBikes() {
         entries.forEach(([id, bike]) => group.append(new Option(bike.name, id)));
         select.append(group);
     }
+    if (current in bikes || current in myBikes) select.value = current;
     document.getElementById('deleteBikeButton').hidden = !(select.value in myBikes);
 }
 
@@ -252,45 +254,55 @@ export function saveMyBike() {
     saveSettings();
 }
 
-export function deleteMyBike() {
-    const select = document.getElementById('bikeSelect');
-    const bike = myBikes[select.value];
-    if (!bike || !confirm(`Delete "${bike.name}"?`)) return;
+export function deleteMyBike(id = document.getElementById('bikeSelect').value) {
+    const bike = myBikes[id];
+    if (!bike || !confirm(`Delete "${bike.name}"?`)) return false;
     myBikes = loadMyBikes(myBikes);
-    delete myBikes[select.value];
+    delete myBikes[id];
     storeMyBikes();
-    select.value = 'tcr2025';
+    const select = document.getElementById('bikeSelect');
+    if (select.value === id) select.value = 'tcr2025';
     renderMyBikes();
     setBikeKind(bikeKindOf(select.value));
     updateBike();
     saveSettings();
+    return true;
 }
 
 // Bike type (Road / MTB): the bike, wheel and tire menus show only that type.
 const isMtbTire = tire => tire in mtbStyleFactor;
 const bikeKindOf = key => (isMtbTire((bikes[key] ?? myBikes[key])?.defaultTire) ? 'mtb' : 'road');
 
-export function setBikeKind(kind) {
-    const show = (option, isMtb) => {
-        const ok = (kind === 'mtb') === isMtb;
+const isMtbWheel = key => !!wheelsets[key]?.mtb;
+
+// Shows only the options of one bike type (and the groups that still have some).
+function showKind(select, kind, isMtbOption) {
+    Array.from(select.options).forEach(option => {
+        const ok = (kind === 'mtb') === isMtbOption(option.value);
         option.hidden = !ok;
         option.disabled = !ok;
-    };
-    const bikeSelect = document.getElementById('bikeSelect');
-    Array.from(bikeSelect.options).forEach(o => show(o, bikeKindOf(o.value) === 'mtb'));
-    Array.from(document.getElementById('wheelSelect').options).forEach(o => show(o, !!wheelsets[o.value]?.mtb));
-    Array.from(document.getElementById('tireType').options).forEach(o => show(o, isMtbTire(o.value)));
-    document.querySelectorAll('#bikeSelect optgroup, #wheelSelect optgroup, #tireType optgroup').forEach(group => {
+    });
+    select.querySelectorAll('optgroup').forEach(group => {
         group.hidden = !Array.from(group.children).some(o => !o.hidden);
     });
+}
+
+export function setBikeKind(kind) {
+    const bikeSelect = document.getElementById('bikeSelect');
+    showKind(bikeSelect, kind, key => bikeKindOf(key) === 'mtb');
+    showKind(document.getElementById('wheelSelect'), kind, isMtbWheel);
+    showKind(document.getElementById('tireType'), kind, isMtbTire);
     // A separate rear tire is offered on MTB only.
     document.getElementById('rearTireRow').hidden = kind !== 'mtb';
     document.getElementById('tireTypeLabel').textContent = kind === 'mtb' ? 'Front Tire Model' : 'Tire Model';
+    document.getElementById('tireWidthLabel').textContent = kind === 'mtb' ? 'Front Tire Width' : 'Tire Width';
     if (kind !== 'mtb') document.getElementById('rearTireType').value = '';
     updateRearTire();
 
     const label = kind === 'mtb' ? 'MTB' : 'Road';
     document.getElementById('kindLabel').textContent = label;
+    // SVG elements have no `hidden` property, only the attribute.
+    document.querySelectorAll('#kindButton .kind-icon').forEach(icon => icon.toggleAttribute('hidden', icon.dataset.kind !== kind));
     document.getElementById('kindButton').setAttribute('aria-label', 'Bike type: ' + label);
     document.querySelectorAll('#kindMenu [data-kind]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.kind === kind)));
 
@@ -342,6 +354,129 @@ export function updateTireWidths(tireId = 'tireType', widthId = 'tireWidth') {
     if (widthSelect.selectedOptions[0]?.disabled) {
         widthSelect.value = String([28, 2.4].find(w => allowed.includes(w)) ?? allowed[0]);
     }
+}
+
+// ---------- Garage: build, edit, copy and delete own bikes ----------
+let garageEditId = null;
+const $g = id => document.getElementById(id);
+
+export function openGarage(open = true) {
+    $g('garageView').hidden = !open;
+    document.querySelector('.main-grid').hidden = open;
+    $g('safetyBox').hidden = open;
+    if (open) $g('stickySummary').hidden = true;
+    $g('garageButton').setAttribute('aria-pressed', String(open));
+    if (open) showGarageList();
+}
+
+function showGarageList() {
+    $g('garageEditor').hidden = true;
+    $g('garageList').hidden = false;
+    const list = $g('garageBikes');
+    list.replaceChildren();
+    Object.entries(myBikes).sort(([, a], [, b]) => a.name.localeCompare(b.name)).forEach(([id, bike]) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.id = id;
+        const name = document.createElement('span');
+        name.textContent = bike.name;
+        const info = document.createElement('small');
+        const tireName = key => $g('tireType').querySelector(`option[value="${key}"]`)?.textContent ?? key;
+        const rear = bike.defaultRearTire ? ` / ${tireName(bike.defaultRearTire)} ${bike.defaultRearTireWidth}"` : '';
+        const width = w => (w < 10 ? `${w}"` : `${w}c`);
+        info.textContent = `${bike.weight} kg · ${tireName(bike.defaultTire)} ${width(bike.defaultTireWidth)}${rear}`;
+        button.append(name, info);
+        const item = document.createElement('li');
+        item.append(button);
+        list.append(item);
+    });
+    $g('garageEmpty').hidden = list.children.length > 0;
+    $g('garageTitle').focus();
+}
+
+// Opens the editor for a saved bike, or for a new one copied from a bike.
+export function editGarageBike(id, templateKey) {
+    garageEditId = id;
+    const source = id ? myBikes[id] : (bikes[templateKey] ?? myBikes[templateKey]);
+    const kind = isMtbTire(source.defaultTire) ? 'mtb' : 'road';
+    $g('gName').value = id ? source.name : `My ${source.name}`;
+    $g('gKind').value = kind;
+    $g('gWeight').value = source.weight;
+    $g('gWheel').value = source.defaultWheel;
+    $g('gRim').value = source.rimWidth || wheelsets[source.defaultWheel]?.w;
+    $g('gTire').value = source.defaultTire;
+    $g('gTireWidth').value = String(source.defaultTireWidth);
+    $g('gRearTire').value = source.defaultRearTire ?? '';
+    $g('gRearWidth').value = String(source.defaultRearTireWidth ?? '');
+    $g('gDistro').value = source.distroProfile;
+    $g('gRatio').value = source.customFRatio || 47.5;
+    setGarageKind(kind);
+    $g('gDelete').hidden = !id;
+    $g('garageList').hidden = true;
+    $g('garageEditor').hidden = false;
+    $g('gName').focus();
+}
+
+// Same type rules as the calculator: only this type's wheels and tires.
+function setGarageKind(kind) {
+    const pick = select => {
+        if (!select.value || select.selectedOptions[0]?.disabled) select.value = Array.from(select.options).find(o => !o.disabled).value;
+    };
+    showKind($g('gWheel'), kind, isMtbWheel);
+    showKind($g('gTire'), kind, isMtbTire);
+    if ($g('gWheel').selectedOptions[0]?.disabled || !$g('gWheel').value) {
+        pick($g('gWheel'));
+        $g('gRim').value = wheelsets[$g('gWheel').value].w;
+    }
+    pick($g('gTire'));
+    $g('gTireLabel').textContent = kind === 'mtb' ? 'Front Tire Model' : 'Tire Model';
+    $g('gTireWidthLabel').textContent = kind === 'mtb' ? 'Front Tire Width' : 'Tire Width';
+    $g('gRearRow').hidden = kind !== 'mtb';
+    if (kind !== 'mtb') $g('gRearTire').value = '';
+    updateGarageTires();
+}
+
+function updateGarageTires() {
+    updateTireWidths('gTire', 'gTireWidth');
+    const separate = $g('gRearTire').value !== '';
+    $g('gRearWidthRow').hidden = !separate;
+    if (separate) updateTireWidths('gRearTire', 'gRearWidth');
+    $g('gRatioRow').hidden = $g('gDistro').value !== 'manual';
+}
+
+export function saveGarageBike() {
+    const name = $g('gName').value.trim();
+    if (!name) {
+        $g('gName').focus();
+        return;
+    }
+    const rear = $g('gRearTire').value;
+    myBikes = loadMyBikes(myBikes);
+    const id = garageEditId ?? 'my_' + Date.now().toString(36);
+    myBikes[id] = {
+        name,
+        weight: readNumber('gWeight'),
+        defaultWheel: $g('gWheel').value,
+        rimWidth: readNumber('gRim'),
+        distroProfile: $g('gDistro').value,
+        customFRatio: readNumber('gRatio'),
+        defaultTire: $g('gTire').value,
+        defaultTireWidth: parseFloat($g('gTireWidth').value),
+        defaultRearTire: rear,
+        defaultRearTireWidth: rear ? parseFloat($g('gRearWidth').value) : null,
+        frameSize: '',
+        tireSetup: 'Tubeless'
+    };
+    storeMyBikes();
+    renderMyBikes();
+    // The bike in use was changed: show the new setup in the calculator.
+    if ($g('bikeSelect').value === id) {
+        setBikeKind(bikeKindOf(id));
+        $g('bikeSelect').value = id;
+        updateBike();
+        saveSettings();
+    }
+    showGarageList();
 }
 
 // The rear width is asked only when the rear tire is not "Same as front".
@@ -419,25 +554,30 @@ export function runPressureCalculation() {
     document.getElementById('temperatureDeltaNote').innerHTML = '<strong>Garage</strong>: this is what the pump should show. <strong>Outside goal</strong>: this is the expected outdoor pressure. Temperature correction: front ' + formatSigned(deltas.Front) + ' PSI, rear ' + formatSigned(deltas.Rear) + ' PSI.';
     // Some tires are rated below the rim's hookless limit (e.g. GP5000 S TR 30c: 65 PSI).
     // On hooked rims the tire's own rating is normally the effective ceiling.
+    // A different MTB rear tire can give each wheel its own limit; then both are shown.
+    const { front, rear } = result;
+    const split = front.safeMax !== rear.safeMax;
     const wheelData = wheelsets[input.wheel];
     if (wheelData) {
-        const limitName = result.safeMax < result.rimMax
-            ? 'Tire Max Limit'
+        const limitName = split ? 'Front / Rear Limit'
+            : result.safeMax < result.rimMax ? 'Tire Max Limit'
             : wheelData.type === 'hookless' && !wheelData.mtb ? 'Hookless Limit' : 'Rim Max Limit';
-        document.getElementById('safetyLabelVal').textContent = `MAX ${result.safeMax} PSI`;
+        document.getElementById('safetyLabelVal').textContent = split ? `F ${front.safeMax} / R ${rear.safeMax} PSI` : `MAX ${result.safeMax} PSI`;
         document.getElementById('safetyLabelName').textContent = limitName;
 
         const note = document.getElementById('limitNote');
-        const capped = result.front.hitLimit || result.rear.hitLimit;
-        const text = capped ? `Capped at the ${limitName} (${result.safeMax} PSI): this setup calls for more. Pump no higher than shown; a wider tire needs less pressure.` : '';
+        const capped = front.hitLimit || rear.hitLimit;
+        const cappedAt = split ? `${front.hitLimit ? 'front' : 'rear'} limit (${(front.hitLimit ? front : rear).safeMax} PSI)` : `${limitName} (${result.safeMax} PSI)`;
+        const text = capped ? `Capped at the ${cappedAt}: this setup calls for more. Pump no higher than shown; a wider tire needs less pressure.` : '';
         note.hidden = !capped;
         // Rewriting the same text would make screen readers announce it again.
         if (note.textContent !== text) note.textContent = text;
     }
     document.getElementById('totalWeight').textContent = result.totalWeight.toFixed(1) + ' kg';
-    const util = Math.round((Math.max(result.front.outside, result.rear.outside) / result.safeMax) * 100);
+    // Each wheel against its own limit.
+    const util = Math.round(Math.max(front.outside / front.safeMax, rear.outside / rear.safeMax) * 100);
     document.getElementById('utilization').textContent = util + '%';
-    document.getElementById('utilizationLimit').textContent = `${result.safeMax} PSI limit`;
+    document.getElementById('utilizationLimit').textContent = split ? `${front.safeMax} / ${rear.safeMax} PSI limits` : `${result.safeMax} PSI limit`;
     const meter = document.querySelector('.meter-fill');
     if (meter) {
         meter.style.setProperty('--util', util);
@@ -445,7 +585,7 @@ export function runPressureCalculation() {
         meter.classList.toggle('over', util >= 100);
     }
 
-    updateChart(result.front.garage, result.rear.garage, input.garageTemp, input.outsideTemp, result.safeMax);
+    updateChart(front.garage, rear.garage, input.garageTemp, input.outsideTemp, front.safeMax, rear.safeMax);
 }
 
 let undoSettings = null;
@@ -519,7 +659,7 @@ export function initApp() {
         if (event.key === 'Enter') saveMyBike();
         if (event.key === 'Escape') toggleSaveBike(false);
     });
-    document.getElementById('deleteBikeButton')?.addEventListener('click', deleteMyBike);
+    document.getElementById('deleteBikeButton')?.addEventListener('click', () => deleteMyBike());
     document.getElementById('kindButton')?.addEventListener('click', () => toggleKindMenu());
     document.querySelectorAll('#kindMenu [data-kind]').forEach(button => button.addEventListener('click', () => {
         setBikeKind(button.dataset.kind);
@@ -550,7 +690,7 @@ export function initApp() {
     const summary = document.getElementById('stickySummary');
     const mainResult = document.querySelector('.simple-pressure-result');
     if (summary && mainResult && 'IntersectionObserver' in window) {
-        new IntersectionObserver(([entry]) => { summary.hidden = entry.isIntersecting; }).observe(mainResult);
+        new IntersectionObserver(([entry]) => { summary.hidden = entry.isIntersecting || !$g('garageView').hidden; }).observe(mainResult);
     }
 
     // The rear tire menus offer the MTB tires and widths of the front menus.
@@ -560,6 +700,31 @@ export function initApp() {
     });
     document.querySelectorAll('#tireWidth option').forEach(o => {
         if (Number(o.value) < 10) document.getElementById('rearTireWidth').append(o.cloneNode(true));
+    });
+
+    // The garage editor offers the same wheels, tires and splits as the calculator.
+    [['gWheel', 'wheelSelect'], ['gTire', 'tireType'], ['gTireWidth', 'tireWidth'], ['gRearTire', 'rearTireType'],
+        ['gRearWidth', 'rearTireWidth'], ['gDistro', 'weightDistroProfile']].forEach(([to, from]) => {
+        $g(to).innerHTML = $g(from).innerHTML;
+    });
+    Object.entries(bikes).forEach(([key, bike]) => $g('gTemplate').append(new Option(bike.name, key)));
+    $g('garageButton').addEventListener('click', () => openGarage($g('garageView').hidden));
+    $g('garageDone').addEventListener('click', () => {
+        openGarage(false);
+        $g('garageButton').focus();
+    });
+    $g('gNew').addEventListener('click', () => editGarageBike(null, $g('gTemplate').value));
+    $g('garageBikes').addEventListener('click', event => {
+        const id = event.target.closest('button')?.dataset.id;
+        if (id) editGarageBike(id);
+    });
+    $g('gKind').addEventListener('change', () => setGarageKind($g('gKind').value));
+    $g('gWheel').addEventListener('change', () => { $g('gRim').value = wheelsets[$g('gWheel').value].w; });
+    ['gTire', 'gRearTire', 'gDistro'].forEach(id => $g(id).addEventListener('change', updateGarageTires));
+    $g('gSave').addEventListener('click', saveGarageBike);
+    $g('gCancel').addEventListener('click', showGarageList);
+    $g('gDelete').addEventListener('click', () => {
+        if (deleteMyBike(garageEditId)) showGarageList();
     });
 
     renderMyBikes();

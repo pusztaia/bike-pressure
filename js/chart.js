@@ -29,16 +29,17 @@ export function initChart(svg = document.getElementById('pressureChart'), toolti
     }
 }
 
-export function updateChart(garageFront, garageRear, garageTemp, outsideTemp, maxLim) {
+// The rear limit defaults to the front one; different limits get a line each.
+export function updateChart(garageFront, garageRear, garageTemp, outsideTemp, maxFront, maxRear = maxFront) {
     const curve = garagePSI => CHART_TEMPS.map(t => convertGaugePressure(garagePSI, garageTemp, t));
-    chartState = { front: curve(garageFront), rear: curve(garageRear), outsideTemp, maxLim };
+    chartState = { front: curve(garageFront), rear: curve(garageRear), outsideTemp, maxFront, maxRear };
     drawChart();
 }
 
 export function drawChart() {
     const svg = chartSvg || document.getElementById('pressureChart');
     if (!chartState || !svg || !svg.clientWidth) return;
-    const { front, rear, outsideTemp, maxLim } = chartState;
+    const { front, rear, outsideTemp, maxFront, maxRear } = chartState;
     const width = svg.clientWidth;
     const height = svg.clientHeight;
     const small = width < 340;
@@ -46,7 +47,7 @@ export function drawChart() {
 
     const values = front.concat(rear);
     const yMin = Math.floor(Math.min(MIN_PRESSURE_PSI, ...values) / 10) * 10;
-    const yMax = Math.ceil(Math.max(maxLim + 10, ...values) / 10) * 10;
+    const yMax = Math.ceil(Math.max(Math.max(maxFront, maxRear) + 10, ...values) / 10) * 10;
     const tMin = CHART_TEMPS[0];
     const tMax = CHART_TEMPS[CHART_TEMPS.length - 1];
     const x = t => pad.left + (t - tMin) / (tMax - tMin) * (width - pad.left - pad.right);
@@ -72,8 +73,11 @@ export function drawChart() {
         svg.append(svgEl('line', { class: 'chart-now', x1: x(outsideTemp), x2: x(outsideTemp), y1: pad.top, y2: height - pad.bottom }));
     }
 
-    svg.append(svgEl('line', { class: 'chart-limit', x1: pad.left, x2: width - pad.right, y1: y(maxLim), y2: y(maxLim) }));
-    svg.append(svgEl('text', { class: 'chart-limit-label', x: width - pad.right - 4, y: y(maxLim) - 4, 'text-anchor': 'end' }, `Max ${maxLim}`));
+    const limits = maxFront === maxRear ? [['Max', maxFront]] : [['Front max', maxFront], ['Rear max', maxRear]];
+    limits.forEach(([label, lim]) => {
+        svg.append(svgEl('line', { class: 'chart-limit', x1: pad.left, x2: width - pad.right, y1: y(lim), y2: y(lim) }));
+        svg.append(svgEl('text', { class: 'chart-limit-label', x: width - pad.right - 4, y: y(lim) - 4, 'text-anchor': 'end' }, `${label} ${lim}`));
+    });
 
     const points = data => data.map((p, i) => `${x(CHART_TEMPS[i]).toFixed(1)},${y(p).toFixed(1)}`).join(' ');
     svg.append(svgEl('polyline', { class: 'chart-line front', points: points(front) }));

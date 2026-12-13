@@ -64,6 +64,17 @@ Values outside these ranges are highlighted and clamped to the nearest limit. An
 
 Anyone can save their own bikes. Set the bike fields in the form (bike weight, weight split, wheelset, rim inner width, tire, width), press **Save as bike**, enter a name and press **Save**. The bike appears under **My bikes** in *Select Bike*; saving again with the same name overwrites it, and **Delete bike** removes it. The built-in bikes stay as starting points and cannot be changed. Saved bikes live only in this browser (localStorage key `bike-pressure-bikes-v1`); rider, gear, bottles, surface and temperatures are not part of a bike.
 
+### Garage
+
+The **Garage** button in the header opens a separate view for setting up bikes without touching the calculator:
+
+- **New bike:** pick a built-in bike under *Start from* and press **New bike**; the editor starts as a copy of it (name, type, weight, wheelset, rim width, front and rear tire and width, weight split). Change anything and press **Save bike**.
+- **Edit / rename:** tap a bike in the list, change any field including the name, and save. If that bike is in use, the calculator switches to the new setup.
+- **Type:** Road or MTB; the wheel and tire menus offer only that type, and the rear tire is MTB only.
+- **Delete:** open the bike and press **Delete bike** (asks first).
+
+**Back to calculator** returns to the calculator. Garage bikes are the same saved bikes as under **My bikes**.
+
 \* Giant publishes no weights; 14 kg is a placeholder, so enter the real weight (and save it with **Save as bike**). The Trance X runs Hope Fortus 30 SC wheels with a Minion DHF 2.5" WT 3C MaxxTerra EXO+ TR front and a Dissector 2.4" WT 3C MaxxTerra EXO TR rear. The Talon has the stock Rekon Race front and rear on DT Swiss E 1900 wheels.
 
 ## What the Calculator Considers

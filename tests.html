@@ -222,6 +222,8 @@
             doc.querySelector('#kindMenu [data-kind="mtb"]').click();
             settle(win);
             const enabled = id => Array.from($(id).options).filter(o => !o.disabled).map(o => o.value);
+            const shownIcon = () => Array.from(doc.querySelectorAll('#kindButton .kind-icon')).filter(i => win.getComputedStyle(i).display !== 'none').map(i => i.dataset.kind).join();
+            check('The type button shows the MTB icon only', shownIcon() === 'mtb', shownIcon());
             check('Picking MTB switches to an MTB bike and closes the menu',
                 $('bikeSelect').value === 'mtb_generic' && $('kindLabel').textContent === 'MTB' && $('kindMenu').hidden, $('bikeSelect').value);
             check('MTB hides road bikes, wheels and tires',
@@ -230,6 +232,7 @@
             $('kindButton').click();
             doc.querySelector('#kindMenu [data-kind="road"]').click();
             settle(win);
+            check('The type button shows the road icon only', shownIcon() === 'road', shownIcon());
             check('Picking Road switches back to a road bike and hides the rear tire', $('bikeSelect').value === 'tcr2025' && enabled('wheelSelect').includes('slr0') && !enabled('wheelSelect').includes('mtb')
                 && $('rearTireRow').hidden && $('rearWidthRow').hidden && $('rearTireType').value === '');
 
@@ -249,6 +252,20 @@
             setValue('rearTireType', 'maxxis_assegai_exo', 'change');
             check('Rear tire offers only its own widths', $('rearTireWidth').value === '2.5'
                 && Array.from($('rearTireWidth').options).filter(o => !o.disabled).map(o => o.value).join() === '2.5,2.6');
+            // Different limits per wheel: each wheel is measured against its own.
+            setValue('tireType', 'maxxis_shorty_exo', 'change');
+            setValue('rearTireType', 'maxxis_aggressor_exo', 'change');
+            setValue('rearTireWidth', '2.3', 'change');
+            setValue('weightDistroProfile', 'manual', 'change');
+            const setValues = values => Object.entries(values).forEach(([id, v]) => setValue(id, v));
+            setValues({ riderWeight: '120', bikeWeight: '16', gearWeight: '10', customFRatio: '40', ridePreference: '1' });
+            check('Mixed limits: both shown, meter uses each wheel\'s own limit, no false over-limit',
+                $('safetyLabelVal').textContent === 'F 40 / R 55 PSI' && $('safetyLabelName').textContent === 'Front / Rear Limit'
+                && num('rearPSI') > 40 && parseInt($('utilization').textContent) < 100 && $('utilizationLimit').textContent === '40 / 55 PSI limits'
+                && Array.from(doc.querySelectorAll('.chart-limit-label')).map(t => t.textContent).join() === 'Front max 40,Rear max 55',
+                `${$('safetyLabelVal').textContent} ${$('utilization').textContent} ${num('rearPSI')}`);
+            setValues({ riderWeight: '77.5', bikeWeight: '14', gearWeight: '2.6', customFRatio: '47.5', ridePreference: '0' });
+            setValue('weightDistroProfile', 'mtb', 'change');
             setValue('bikeSelect', 'giant_trance_x29', 'change');
             check('Trance X uses Hope Fortus 30 SC and DHF 2.5" EXO+; the 50 PSI tire max is under the 55 PSI rim',
                 $('wheelSelect').value === 'hope_fortus30' && $('tireType').value === 'maxxis_dhf_tough' && $('tireWidth').value === '2.5'
@@ -401,6 +418,45 @@
             check('Deleting a bike removes it and goes back to the default bike',
                 !Array.from(doc.getElementById('bikeSelect').options).some(o => o.textContent === 'Enduro Hope') && v('bikeSelect') === 'tcr2025'
                 && !Object.values(JSON.parse(localStorage.getItem(BIKES_SLOT))).some(b => b.name === 'Enduro Hope'));
+
+            // Garage: build a bike from a built-in one, edit it, then delete it.
+            const click = id => { doc.getElementById(id).click(); settle(win); };
+            const garageBikes = () => Object.entries(JSON.parse(localStorage.getItem(BIKES_SLOT)) ?? {});
+            const before = garageBikes().length;
+            const listed = () => doc.querySelectorAll('#garageBikes button').length;
+            click('garageButton');
+            check('Garage opens in place of the calculator and lists the saved bikes',
+                !doc.getElementById('garageView').hidden && doc.querySelector('.main-grid').hidden && listed() === before, `${listed()} / ${before}`);
+            change(win, 'gTemplate', 'giant_trance_x29', 'change');
+            click('gNew');
+            check('A new bike starts as a copy of the chosen one',
+                v('gName') === 'My Giant Trance X 29"' && v('gKind') === 'mtb' && v('gWheel') === 'hope_fortus30'
+                && v('gTire') === 'maxxis_dhf_tough' && v('gRearTire') === 'maxxis_dissector_exo' && v('gRearWidth') === '2.4');
+            doc.getElementById('gName').value = 'Trail Bike';
+            change(win, 'gWeight', '15.5', 'input');
+            change(win, 'gRearTire', 'maxxis_assegai_exo', 'change');
+            click('gSave');
+            const [trailId, trail] = garageBikes().find(([, b]) => b.name === 'Trail Bike') ?? [];
+            check('Garage saves the bike with its own rear tire',
+                trail?.weight === 15.5 && trail.defaultRearTire === 'maxxis_assegai_exo' && trail.defaultRearTireWidth === 2.5
+                && listed() === before + 1 && !!doc.querySelector(`#bikeSelect option[value="${trailId}"]`));
+
+            const openBike = id => doc.querySelector(`#garageBikes button[data-id="${id}"]`).click();
+            openBike(trailId);
+            doc.getElementById('gName').value = 'Road Bike';
+            change(win, 'gKind', 'road', 'change');
+            check('Switching to Road offers road wheels and tires only, without a rear tire',
+                !PressureModel.wheelsets[v('gWheel')]?.mtb && !(v('gTire') in PressureModel.mtbStyleFactor) && doc.getElementById('gRearRow').hidden && v('gRearTire') === '');
+            click('gSave');
+            check('Editing keeps the same bike and renames it',
+                garageBikes().length === before + 1 && Object.fromEntries(garageBikes())[trailId]?.name === 'Road Bike'
+                && !Object.fromEntries(garageBikes())[trailId].defaultRearTire);
+
+            openBike(trailId);
+            click('gDelete');
+            check('Garage deletes the bike', garageBikes().length === before && listed() === before && !Object.fromEntries(garageBikes())[trailId]);
+            click('garageDone');
+            check('Back to calculator', doc.getElementById('garageView').hidden && !doc.querySelector('.main-grid').hidden);
             frame.remove();
             localStorage.removeItem(BIKES_SLOT);
             localStorage.removeItem(STORE_SLOT);

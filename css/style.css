@@ -110,7 +110,26 @@ button.kind-button:hover { background: var(--surface-3); }
     background: var(--surface-3); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
 }
 .kind-menu[hidden] { display: none; }
-.kind-menu button { min-height: 44px; padding: 8px 12px; text-align: left; background: none; border: none; border-radius: 8px; color: var(--text); }
+#garageButton { margin-left: 0; }
+#garageButton[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+
+/* ---------- GARAGE ---------- */
+.garage { max-width: 640px; margin: 0 auto var(--gap); }
+.garage[hidden], .garage [hidden], .main-grid[hidden], .warning-box[hidden] { display: none; }
+.garage h2 { font-size: inherit; font-weight: inherit; outline: none; }
+.garage-bikes { list-style: none; display: grid; gap: 8px; margin-bottom: 14px; }
+.garage-bikes button {
+    display: grid; gap: 2px; text-align: left; background: var(--surface-2); color: var(--text);
+    border: 1px solid var(--border-strong); min-height: 56px;
+}
+.garage-bikes button:hover { background: var(--surface-3); border-color: var(--accent); }
+.garage-bikes small { font-size: 12px; font-weight: 500; color: var(--text-muted); }
+.garage-empty { color: var(--text-muted); font-size: 14px; margin-bottom: 14px; }
+.garage-new { align-items: end; }
+.garage-new button, .garage .btn-group { margin-bottom: 14px; }
+.garage-delete { color: var(--danger); border-color: rgba(248, 113, 113, 0.45); }
+.kind-menu button { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; text-align: left; background: none; border: none; border-radius: 8px; color: var(--text); }
+.kind-icon[hidden] { display: none; }
 .kind-menu button:hover { background: var(--surface-2); }
 .kind-menu button[aria-pressed="true"] { color: var(--accent); }
 .brand-name {
@@ -179,7 +198,7 @@ h1 {
     margin-bottom: 6px;
 }
 
-input[inputmode="decimal"], input[inputmode="numeric"], input[type="text"]#bikeName, select {
+input[inputmode="decimal"], input[inputmode="numeric"], input[type="text"]#bikeName, input[type="text"]#gName, select {
     width: 100%; min-height: 48px; padding: 12px 14px;
     background: var(--bg); color: var(--text);
     border: 1px solid var(--border-strong); border-radius: var(--radius-md);
@@ -189,8 +208,8 @@ input[inputmode="decimal"], input[inputmode="numeric"], input[type="text"]#bikeN
     transition: border-color 0.15s var(--ease), box-shadow 0.15s var(--ease), background 0.15s var(--ease);
     touch-action: manipulation;
 }
-input[inputmode="decimal"]:hover, input[inputmode="numeric"]:hover, #bikeName:hover, select:hover { border-color: rgba(255, 255, 255, 0.28); }
-input[inputmode="decimal"]:focus, input[inputmode="numeric"]:focus, #bikeName:focus, select:focus {
+input[inputmode="decimal"]:hover, input[inputmode="numeric"]:hover, #bikeName:hover, #gName:hover, select:hover { border-color: rgba(255, 255, 255, 0.28); }
+input[inputmode="decimal"]:focus, input[inputmode="numeric"]:focus, #bikeName:focus, #gName:focus, select:focus {
     outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255, 122, 26, 0.25);
 }
 
