@@ -239,13 +239,13 @@
                 <div class="btn-group">
                     <button id="resetButton" class="btn-reset" type="button">Reset to defaults</button>
                 </div>
+                <p class="reset-note" id="resetNote" role="status" hidden>Defaults restored. <button type="button" id="undoReset" class="btn-link">Undo</button></p>
             </div>
 
             <!-- RESULTS -->
             <section class="panel results-panel" id="results" aria-labelledby="resultsTitle">
                 <div class="results-header">
                     <h2 id="resultsTitle">Pressure Result</h2>
-                    <span class="live-pill"><span class="live-dot" aria-hidden="true"></span>Live</span>
                 </div>
 
                 <div class="simple-pressure-result" aria-label="Pressure result">
@@ -278,6 +278,7 @@
                     </div>
                 </div>
 
+                <p class="limit-note" id="limitNote" role="status" hidden></p>
                 <p class="result-caption" id="temperatureDeltaNote">Corrected using garage and outside temperatures.</p>
 
                 <div class="stat-grid">
@@ -286,9 +287,10 @@
                         <div class="stat-value" id="totalWeight">-- kg</div>
                     </div>
                     <div class="stat">
-                        <div class="stat-label">Capacity used</div>
+                        <div class="stat-label">Of max pressure</div>
                         <div class="stat-value" id="utilization">--%</div>
                         <div class="meter" aria-hidden="true"><div class="meter-fill"></div></div>
+                        <div class="stat-sub" id="utilizationLimit">-- PSI limit</div>
                     </div>
                 </div>
 
@@ -310,16 +312,6 @@
                         <span id="safetyLabelName">Hookless Limit</span>
                         <span id="safetyLabelVal" class="safety-val">MAX 73 PSI</span>
                     </div>
-                    <div class="safety-bar">
-                        <div class="sb-seg sb-low"></div>
-                        <div class="sb-seg sb-opt"></div>
-                        <div id="safetyBarMax" class="sb-seg sb-max"></div>
-                    </div>
-                    <div class="safety-labels">
-                        <span>Low</span>
-                        <span>Optimal</span>
-                        <span>Danger</span>
-                    </div>
                 </div>
             </section>
         </div>
@@ -331,6 +323,12 @@
                 <li><strong>Check:</strong> Ensure your tire is "Hookless Compatible".</li>
             </ul>
         </aside>
+
+        <!-- Phone only: keeps the pump values in view while editing the form. -->
+        <a href="#results" class="sticky-summary" id="stickySummary" hidden>
+            Pump <span class="front">F <strong id="stickyFront">--</strong></span>
+            <span class="rear">R <strong id="stickyRear">--</strong></span> PSI
+        </a>
 
         <footer class="footer">
             <div class="footer-logo">Engineering data</div>

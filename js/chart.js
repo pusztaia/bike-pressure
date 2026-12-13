@@ -72,6 +72,9 @@ export function drawChart() {
         svg.append(svgEl('line', { class: 'chart-now', x1: x(outsideTemp), x2: x(outsideTemp), y1: pad.top, y2: height - pad.bottom }));
     }
 
+    svg.append(svgEl('line', { class: 'chart-limit', x1: pad.left, x2: width - pad.right, y1: y(maxLim), y2: y(maxLim) }));
+    svg.append(svgEl('text', { class: 'chart-limit-label', x: width - pad.right - 4, y: y(maxLim) - 4, 'text-anchor': 'end' }, `Max ${maxLim}`));
+
     const points = data => data.map((p, i) => `${x(CHART_TEMPS[i]).toFixed(1)},${y(p).toFixed(1)}`).join(' ');
     svg.append(svgEl('polyline', { class: 'chart-line front', points: points(front) }));
     svg.append(svgEl('polyline', { class: 'chart-line rear', points: points(rear) }));

@@ -25,15 +25,19 @@ const SAVED_SELECTS = ['bikeSelect', 'wheelSelect', 'tireType', 'tireWidth', 'we
 const SAVED_INPUTS = ['bikeWeight', 'rimWidth', 'customFRatio', 'riderWeight', 'gearWeight', 'bottleCount', 'bottleWeight', 'surfaceSlider', 'ridePreference', 'ambientTemp', 'inflationTemp'];
 
 // Storage can be unavailable (private mode, blocked site data); the app must work without it.
-export function saveSettings() {
-    if (!SETTINGS_ENABLED) return;
+function readSettings() {
     const settings = {};
     SAVED_SELECTS.concat(SAVED_INPUTS).forEach(id => {
         const el = document.getElementById(id);
         if (el) settings[id] = el.value;
     });
+    return settings;
+}
+
+export function saveSettings() {
+    if (!SETTINGS_ENABLED) return;
     try {
-        localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(readSettings()));
     } catch { /* not saved */ }
 }
 
@@ -54,8 +58,7 @@ function loadSettings() {
 }
 
 // Applies saved settings on top of the defaults. Returns true if any were found.
-export function restoreSettings() {
-    const settings = loadSettings();
+export function restoreSettings(settings = loadSettings()) {
     if (!settings) return false;
 
     // A saved choice that no longer exists (removed bike or tire) keeps the default.
@@ -97,9 +100,32 @@ export function readNumber(id) {
     const min = el.hasAttribute('min') ? Number(el.min) : -Infinity;
     const max = el.hasAttribute('max') ? Number(el.max) : Infinity;
     const valid = Number.isFinite(raw) && raw >= min && raw <= max;
-    el.classList.toggle('input-invalid', el.value.trim() !== '' && !valid);
-    if (!Number.isFinite(raw)) return fallback;
-    return clamp(raw, min, max);
+    const invalid = el.value.trim() !== '' && !valid;
+    const used = Number.isFinite(raw) ? clamp(raw, min, max) : fallback;
+    el.classList.toggle('input-invalid', invalid);
+    const reason = !Number.isFinite(raw) ? 'Not a number' : raw > max ? `Max ${max}` : `Min ${min}`;
+    setHint(el, invalid ? `${reason} — using ${used}` : '');
+    return used;
+}
+
+// Says under the field which value is used instead of an invalid entry.
+function setHint(el, text) {
+    let hint = document.getElementById(el.id + 'Hint');
+    if (!text) {
+        hint?.remove();
+        el.removeAttribute('aria-invalid');
+        el.removeAttribute('aria-describedby');
+        return;
+    }
+    if (!hint) {
+        hint = document.createElement('div');
+        hint.id = el.id + 'Hint';
+        hint.className = 'input-hint';
+        el.after(hint);
+    }
+    hint.textContent = text;
+    el.setAttribute('aria-invalid', 'true');
+    el.setAttribute('aria-describedby', hint.id);
 }
 
 export function readFrontRatio() {
@@ -213,6 +239,7 @@ export function runPressureCalculation() {
         document.getElementById(side.toLowerCase() + 'Bar').textContent = 'PSI / ' + (outside / PSI_PER_BAR).toFixed(2) + ' bar';
         document.getElementById('inflation' + side + 'PSI').textContent = garage.toFixed(1);
         document.getElementById('inflation' + side + 'Bar').textContent = 'PSI / ' + (garage / PSI_PER_BAR).toFixed(2) + ' bar';
+        document.getElementById('sticky' + side).textContent = garage.toFixed(1);
         deltas[side] = garage - outside;
     });
 
@@ -221,15 +248,23 @@ export function runPressureCalculation() {
     // On hooked rims the tire's own rating is normally the effective ceiling.
     const wheelData = wheelsets[input.wheel];
     if (wheelData) {
+        const limitName = result.safeMax < wheelData.limit
+            ? 'Tire Max Limit'
+            : wheelData.type === 'hookless' ? 'Hookless Limit' : 'Rim Max Limit';
         document.getElementById('safetyLabelVal').textContent = `MAX ${result.safeMax} PSI`;
-        document.getElementById('safetyLabelName').textContent =
-            result.safeMax < wheelData.limit
-                ? 'Tire Max Limit'
-                : wheelData.type === 'hookless' ? 'Hookless Limit' : 'Rim Max Limit';
+        document.getElementById('safetyLabelName').textContent = limitName;
+
+        const note = document.getElementById('limitNote');
+        const capped = result.front.hitLimit || result.rear.hitLimit;
+        const text = capped ? `Capped at the ${limitName} (${result.safeMax} PSI): this setup calls for more. Pump no higher than shown; a wider tire needs less pressure.` : '';
+        note.hidden = !capped;
+        // Rewriting the same text would make screen readers announce it again.
+        if (note.textContent !== text) note.textContent = text;
     }
     document.getElementById('totalWeight').textContent = result.totalWeight.toFixed(1) + ' kg';
     const util = Math.round((Math.max(result.front.outside, result.rear.outside) / result.safeMax) * 100);
     document.getElementById('utilization').textContent = util + '%';
+    document.getElementById('utilizationLimit').textContent = `${result.safeMax} PSI limit`;
     const meter = document.querySelector('.meter-fill');
     if (meter) {
         meter.style.setProperty('--util', util);
@@ -240,8 +275,28 @@ export function runPressureCalculation() {
     updateChart(result.front.garage, result.rear.garage, input.garageTemp, input.outsideTemp, result.safeMax);
 }
 
+let undoSettings = null;
+let undoTimer = null;
+
+function hideUndo() {
+    clearTimeout(undoTimer);
+    undoSettings = null;
+    const note = document.getElementById('resetNote');
+    if (note) note.hidden = true;
+}
+
+// Brings back the values from before the last reset.
+export function undoReset() {
+    if (!undoSettings) return;
+    restoreSettings(undoSettings);
+    saveSettings();
+    hideUndo();
+}
+
 // Restores every field to its HTML default, then reapplies the default bike.
+// The previous values can be brought back with Undo for a few seconds.
 export function resetForm() {
+    const previous = readSettings();
     document.querySelectorAll('.container input').forEach(el => {
         el.value = el.defaultValue;
         el.classList.remove('input-invalid');
@@ -249,6 +304,14 @@ export function resetForm() {
     document.getElementById('bikeSelect').value = 'tcr2025';
     updateBike();
     clearSettings();
+
+    const note = document.getElementById('resetNote');
+    if (note) {
+        hideUndo();
+        undoSettings = previous;
+        note.hidden = false;
+        undoTimer = setTimeout(hideUndo, 8000);
+    }
 }
 
 export function initApp() {
@@ -267,6 +330,7 @@ export function initApp() {
     document.getElementById('wheelSelect')?.addEventListener('change', updateWheel);
     document.getElementById('weightDistroProfile')?.addEventListener('change', updateWeightDistro);
     document.getElementById('resetButton')?.addEventListener('click', resetForm);
+    document.getElementById('undoReset')?.addEventListener('click', undoReset);
 
     // Normalize "," to "." in the field itself once the user leaves it.
     document.querySelectorAll('input[inputmode="decimal"]').forEach(el => {
@@ -275,6 +339,13 @@ export function initApp() {
         });
     });
 
+    // Show the pump summary bar only while the main result is scrolled out of view.
+    const summary = document.getElementById('stickySummary');
+    const mainResult = document.querySelector('.simple-pressure-result');
+    if (summary && mainResult && 'IntersectionObserver' in window) {
+        new IntersectionObserver(([entry]) => { summary.hidden = entry.isIntersecting; }).observe(mainResult);
+    }
+
     initChart();
     updateBike();
     restoreSettings();
@@ -282,6 +353,8 @@ export function initApp() {
     // Save after every user change; listeners above have already updated dependent fields.
     document.addEventListener('input', saveSettings, { passive: true });
     document.addEventListener('change', saveSettings, { passive: true });
+    // Undo would overwrite edits made after the reset, so offer it only until the next edit.
+    document.addEventListener('input', hideUndo, { passive: true });
 
     // Register service worker for offline use
     if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {

@@ -151,6 +151,8 @@
             check('Default outside 58.4 / 63.3 PSI', num('frontPSI') === 58.4 && num('rearPSI') === 63.3);
             check('Default total load 88.3 kg', $('totalWeight').textContent === '88.3 kg');
             check('Chart draws two lines', doc.querySelectorAll('#pressureChart polyline').length === 2);
+            check('Chart marks the 73 PSI limit', doc.querySelector('#pressureChart .chart-limit-label')?.textContent === 'Max 73');
+            check('Max pressure share names the limit', $('utilizationLimit').textContent === '73 PSI limit', $('utilizationLimit').textContent);
             const chartBox = $('pressureChart').getBoundingClientRect();
             $('pressureChart').dispatchEvent(new win.PointerEvent('pointermove', { clientX: chartBox.right - 5, clientY: chartBox.top + 20 }));
             check('Chart tooltip shows values at the pointer', !$('chartTooltip').hidden && $('chartTooltip').textContent.includes('40 °C'), $('chartTooltip').textContent);
@@ -185,6 +187,13 @@
             check('Out-of-range rider weight is highlighted', $('riderWeight').classList.contains('input-invalid'));
             const clampedTotal = (150 + 7.6 + 2.6 + 0.65).toFixed(1) + ' kg';
             check('Out-of-range rider weight is clamped to 150 kg', $('totalWeight').textContent === clampedTotal, $('totalWeight').textContent);
+            check('Out-of-range rider weight says which value is used',
+                $('riderWeightHint')?.textContent === 'Max 150 — using 150' && $('riderWeight').getAttribute('aria-invalid') === 'true',
+                $('riderWeightHint')?.textContent);
+            check('Capped pressure is explained in text',
+                !$('limitNote').hidden && $('limitNote').textContent.includes('Hookless Limit (73 PSI)'), $('limitNote').textContent);
+            check('Pump summary bar matches the garage values',
+                $('stickyFront').textContent === $('inflationFrontPSI').textContent && $('stickyRear').textContent === $('inflationRearPSI').textContent);
 
             setValue('weightDistroProfile', 'manual', 'change');
             setValue('customFRatio', '50');
@@ -194,8 +203,15 @@
             settle(win);
             check('Reset restores rider weight and temperature', $('riderWeight').value === '77.5' && $('ambientTemp').value === '15');
             check('Reset clears highlights', !$('riderWeight').classList.contains('input-invalid'));
+            check('Reset clears the hint and the cap note', !$('riderWeightHint') && $('limitNote').hidden);
             check('Reset restores default result', num('inflationFrontPSI') === 60.7 && num('inflationRearPSI') === 65.7);
             check('Reset hides manual ratio', $('customFRatioWrapper').style.display === 'none');
+            check('Reset offers Undo', !$('resetNote').hidden);
+            $('undoReset').click();
+            settle(win);
+            check('Undo brings back the values from before the reset',
+                $('riderWeight').value === '500' && $('weightDistroProfile').value === 'manual' && $('resetNote').hidden,
+                `${$('riderWeight').value} ${$('weightDistroProfile').value}`);
 
             setValue('bikeSelect', 'bmc_ac01', 'change');
             check('BMC uses hooked rim and 32c', $('rimBadge').textContent.includes('Hooked') && $('tireWidth').value === '32');
