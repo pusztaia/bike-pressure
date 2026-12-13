@@ -77,6 +77,8 @@
                                 <option value="bmc_ac01">BMC Alpenchallenge 01 THREE (L)</option>
                                 <option value="tcr2022">Giant TCR Advanced 2022 (L)</option>
                                 <option value="mtb_generic">Mountain Bike (generic 29")</option>
+                                <option value="giant_trance_x29">Giant Trance X 29"</option>
+                                <option value="giant_talon29">Giant Talon XC 29"</option>
                             </optgroup>
                         </select>
                     </div>
@@ -154,7 +156,7 @@
                     </div>
 
                     <div class="input-wrapper">
-                        <label class="input-label" for="tireType">Tire Model</label>
+                        <label class="input-label" for="tireType" id="tireTypeLabel">Tire Model</label>
                         <select id="tireType">
                             <optgroup label="Panaracer">
                                 <option value="panaracer_gravelking_slick">Gravelking Slick TLC (32c)</option>
@@ -236,6 +238,19 @@
                             <option value="2.5">2.5"</option>
                             <option value="2.6">2.6"</option>
                         </select>
+                    </div>
+
+                    <!-- MTB only: the rear tire is often a different model. Options are copied from the MTB tires and widths. -->
+                    <div class="input-wrapper" id="rearTireRow" hidden>
+                        <label class="input-label" for="rearTireType">Rear Tire Model</label>
+                        <select id="rearTireType">
+                            <option value="">Same as front</option>
+                        </select>
+                    </div>
+
+                    <div class="input-wrapper" id="rearWidthRow" hidden>
+                        <label class="input-label" for="rearTireWidth">Rear Tire Width</label>
+                        <select id="rearTireWidth"></select>
                     </div>
                 </div>
 

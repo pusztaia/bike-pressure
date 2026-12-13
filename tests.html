@@ -230,7 +230,30 @@
             $('kindButton').click();
             doc.querySelector('#kindMenu [data-kind="road"]').click();
             settle(win);
-            check('Picking Road switches back to a road bike', $('bikeSelect').value === 'tcr2025' && enabled('wheelSelect').includes('slr0') && !enabled('wheelSelect').includes('mtb'));
+            check('Picking Road switches back to a road bike and hides the rear tire', $('bikeSelect').value === 'tcr2025' && enabled('wheelSelect').includes('slr0') && !enabled('wheelSelect').includes('mtb')
+                && $('rearTireRow').hidden && $('rearWidthRow').hidden && $('rearTireType').value === '');
+
+            $('kindButton').click();
+            doc.querySelector('#kindMenu [data-kind="mtb"]').click();
+            settle(win);
+            setValue('bikeSelect', 'giant_talon29', 'change');
+            check('Talon uses DT Swiss E 1900 and Rekon Race 2.4"',
+                $('wheelSelect').value === 'dt_e1900' && $('tireType').value === 'maxxis_rekon_race' && $('tireWidth').value === '2.4');
+            setValue('bikeSelect', 'giant_trance_x29', 'change');
+            check('Trance X has a Dissector 2.4" rear, with its own width menu',
+                !$('rearTireRow').hidden && !$('rearWidthRow').hidden && $('rearTireType').value === 'maxxis_dissector_exo' && $('rearTireWidth').value === '2.4');
+            const transRear = parseFloat($('rearPSI').textContent);
+            setValue('rearTireType', '', 'change');
+            check('Rear "Same as front" hides the rear width and changes the rear pressure',
+                $('rearWidthRow').hidden && parseFloat($('rearPSI').textContent) !== transRear, $('rearPSI').textContent + ' vs ' + transRear);
+            setValue('rearTireType', 'maxxis_assegai_exo', 'change');
+            check('Rear tire offers only its own widths', $('rearTireWidth').value === '2.5'
+                && Array.from($('rearTireWidth').options).filter(o => !o.disabled).map(o => o.value).join() === '2.5,2.6');
+            setValue('bikeSelect', 'giant_trance_x29', 'change');
+            check('Trance X uses Hope Fortus 30 SC and DHF 2.5" EXO+; the 50 PSI tire max is under the 55 PSI rim',
+                $('wheelSelect').value === 'hope_fortus30' && $('tireType').value === 'maxxis_dhf_tough' && $('tireWidth').value === '2.5'
+                && $('rimWidth').value === '30' && $('safetyLabelName').textContent === 'Tire Max Limit',
+                $('safetyLabelName').textContent);
 
             setValue('riderWeight', '77.5');
             setValue('bikeSelect', 'mtb_generic', 'change');

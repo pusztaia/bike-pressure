@@ -172,3 +172,19 @@ test('Maxxis MTB tires', () => {
     assertNear(avg(run('maxxis_dissector_tough', 2.4, 'mtb')), avg(run('mtb_enduro', 2.4, 'mtb')), 0.01, 'EXO+ / DD / DH = reinforced');
     assertNear(avg(run('maxxis_aspen', 2.4, 'mtb')), avg(run('mtb_xc', 2.4, 'mtb')), 0.01, 'XC race tires = XC style');
 });
+
+test('MTB rear tire can differ from the front', () => {
+    const input = { tireType: 'maxxis_dhf_tough', tireWidth: 2.5, rimWidth: 30, wheel: 'hope_fortus30', riderWeight: 78, bikeWeight: 14, frontRatio: 0.485 };
+    const same = M.computePressure(baseInput(input));
+    const mixed = M.computePressure(baseInput({ ...input, rearTireType: 'maxxis_dissector_exo', rearTireWidth: 2.4 }));
+    const rearOnly = M.computePressure(baseInput({ ...input, tireType: 'maxxis_dissector_exo', tireWidth: 2.4 }));
+    assert.equal(mixed.front.outside, same.front.outside, 'Front keeps the front tire');
+    assertNear(mixed.rear.outside, rearOnly.rear.outside, 1e-9, 'Rear uses the rear tire');
+    assert.ok(mixed.rear.outside > same.rear.outside, 'Narrower standard-casing rear needs more pressure');
+    // A rear tire with a lower rating caps only the rear, and the shown limit is the lower one.
+    const lowRear = M.computePressure(baseInput({ ...input, riderWeight: 200, rearTireType: 'maxxis_shorty_exo', rearTireWidth: 2.4 }));
+    assert.equal(lowRear.rear.safeMax, 40, 'Shorty rear max 40 PSI');
+    assert.equal(lowRear.front.safeMax, 50, 'DHF front max 50 PSI');
+    assert.equal(lowRear.safeMax, 40, 'Shown limit is the lower one');
+    assert.ok(lowRear.rear.hitLimit && lowRear.rear.outside <= 40, 'Rear capped at 40');
+});

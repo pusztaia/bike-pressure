@@ -127,6 +127,29 @@ export const bikes = {
         frameSize: 'L',
         tireSetup: 'Tubeless'
     },
+    // Giant gives no weights; 14 kg is the generic MTB placeholder.
+    'giant_trance_x29': {
+        name: 'Giant Trance X 29"',
+        weight: 14,
+        defaultWheel: 'hope_fortus30',
+        distroProfile: 'mtb',
+        defaultTire: 'maxxis_dhf_tough',
+        defaultTireWidth: 2.5,
+        defaultRearTire: 'maxxis_dissector_exo',
+        defaultRearTireWidth: 2.4,
+        frameSize: '',
+        tireSetup: 'Tubeless'
+    },
+    'giant_talon29': {
+        name: 'Giant Talon XC 29"',
+        weight: 14,
+        defaultWheel: 'dt_e1900',
+        distroProfile: 'mtb',
+        defaultTire: 'maxxis_rekon_race',
+        defaultTireWidth: 2.4,
+        frameSize: '',
+        tireSetup: 'Tubeless'
+    },
     'mtb_generic': {
         name: 'Mountain Bike (generic 29")',
         weight: 14,
@@ -234,35 +257,42 @@ export function mtbAveragePressure({ totalWeight, rimWidth, tireWidth, tireType,
 // First calculates the desired OUTSIDE pressure from the bike setup,
 // then works backwards to the GARAGE pump value. If the garage value has
 // to be capped for safety, `outside` is the safe achievable pressure.
+// The rear wheel can have its own tire (rearTireType / rearTireWidth); without
+// one it uses the front tire. Each wheel gets its own pressure and limit.
 export function computePressure(input) {
     const totalWeight = input.riderWeight + input.bikeWeight + input.gearWeight
         + input.bottleCount * input.bottleWeight;
     const wheel = wheelsets[input.wheel];
-    const mtb = input.tireType in mtbStyleFactor;
-    const avgPSI = (mtb ? mtbAveragePressure : averagePressure)({ ...input, totalWeight, rimType: wheel.type });
-    const minPSI = mtb ? MTB_MIN_PSI : MIN_PRESSURE_PSI;
 
-    const rawTireMax = tireMaxFor(input.tireType, input.tireWidth, wheel.type);
-    const tireMax = rawTireMax ?? DEFAULT_TIRE_MAX_PSI;
-    const rimMax = rimLimitFor(wheel, input.tireWidth);
-    const safeMax = Math.min(rimMax, tireMax);
+    const wheelResult = (tireType, tireWidth, share) => {
+        const mtb = tireType in mtbStyleFactor;
+        const avgPSI = (mtb ? mtbAveragePressure : averagePressure)({ ...input, tireType, tireWidth, totalWeight, rimType: wheel.type });
+        const minPSI = mtb ? MTB_MIN_PSI : MIN_PRESSURE_PSI;
+        const rawTireMax = tireMaxFor(tireType, tireWidth, wheel.type);
+        const rimMax = rimLimitFor(wheel, tireWidth);
+        const safeMax = Math.min(rimMax, rawTireMax ?? DEFAULT_TIRE_MAX_PSI);
 
-    const wheelResult = share => {
         const target = clamp(2 * avgPSI * share, minPSI, safeMax);
         const requiredGarage = convertGaugePressure(target, input.outsideTemp, input.garageTemp);
         const garage = clamp(requiredGarage, minPSI, safeMax);
         const outside = clamp(convertGaugePressure(garage, input.garageTemp, input.outsideTemp), minPSI, safeMax);
         const hitLimit = requiredGarage > safeMax || target >= safeMax - 0.5;
-        return { target, garage, outside, hitLimit };
+        return { target, garage, outside, hitLimit, safeMax, rimMax, tireMaxKnown: rawTireMax !== undefined };
     };
+
+    const front = wheelResult(input.tireType, input.tireWidth, input.frontRatio);
+    const rear = input.rearTireType
+        ? wheelResult(input.rearTireType, input.rearTireWidth, 1 - input.frontRatio)
+        : wheelResult(input.tireType, input.tireWidth, 1 - input.frontRatio);
 
     return {
         totalWeight,
-        safeMax,
-        rimMax,
-        tireMaxKnown: rawTireMax !== undefined,
-        front: wheelResult(input.frontRatio),
-        rear: wheelResult(1 - input.frontRatio)
+        // The lower of the two wheels' limits, for the label and the chart.
+        safeMax: Math.min(front.safeMax, rear.safeMax),
+        rimMax: Math.min(front.rimMax, rear.rimMax),
+        tireMaxKnown: front.tireMaxKnown,
+        front,
+        rear
     };
 }
 

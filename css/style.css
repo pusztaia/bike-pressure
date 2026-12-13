@@ -172,6 +172,7 @@ h1 {
 }
 
 .input-wrapper { position: relative; margin-bottom: 14px; }
+.input-wrapper[hidden] { display: none; }
 .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .input-label {
     display: block; font-size: 12px; font-weight: 500; color: var(--text-muted);

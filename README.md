@@ -56,11 +56,15 @@ Values outside these ranges are highlighted and clamped to the nearest limit. An
 | Giant TCR Adv 0 Di2 2025 (default) | 7.6 kg | Giant/CADEX SLR 0 | Hookless, 22.4 mm | CADEX Race GC | 28c | Road Race, 48/52 |
 | BMC Alpenchallenge 01 THREE | 9.6 kg | DT SWISS C 1800 SPLINE 23 DB | Hooked, 22 mm | Panaracer Gravelking Slick TLC | 32c | Fitness, 46/54 |
 | TCR Advanced 2022 | 8.4 kg | DT Swiss PR 1600 32 | Hooked, 18 mm | Giant Gavia Course | 28c | Road Race, 48/52 |
+| Giant Trance X 29" | 14 kg* | Hope Fortus 30 SC | Hooked, 30 mm | Front: Maxxis Minion DHF EXO+ (reinforced); rear: Dissector EXO | 2.5" / 2.4" | Mountain Bike, 48.5/51.5 |
+| Giant Talon XC 29" | 14 kg* | DT Swiss E 1900 | Hooked, 30 mm | Maxxis Rekon Race | 2.4" | Mountain Bike, 48.5/51.5 |
 | Mountain Bike (generic 29") | 14 kg | Generic MTB rim | 30 mm, 35 PSI cap | Trail tire (standard casing) | 2.4" | Mountain Bike, 48.5/51.5 |
 
 ### My bikes
 
 Anyone can save their own bikes. Set the bike fields in the form (bike weight, weight split, wheelset, rim inner width, tire, width), press **Save as bike**, enter a name and press **Save**. The bike appears under **My bikes** in *Select Bike*; saving again with the same name overwrites it, and **Delete bike** removes it. The built-in bikes stay as starting points and cannot be changed. Saved bikes live only in this browser (localStorage key `bike-pressure-bikes-v1`); rider, gear, bottles, surface and temperatures are not part of a bike.
+
+\* Giant publishes no weights; 14 kg is a placeholder, so enter the real weight (and save it with **Save as bike**). The Trance X runs Hope Fortus 30 SC wheels with a Minion DHF 2.5" WT 3C MaxxTerra EXO+ TR front and a Dissector 2.4" WT 3C MaxxTerra EXO TR rear. The Talon has the stock Rekon Race front and rear on DT Swiss E 1900 wheels.
 
 ## What the Calculator Considers
 
@@ -160,6 +164,10 @@ The front/rear split is 48.5/51.5 (SRAM gives 48.3–48.6% front). The MTB floor
 ‡ Hope's sheets say "55 PSI / 4.1 Bar", which do not match (55 PSI is 3.8 bar, 4.1 bar is 59 PSI); the lower value, 55 PSI, is used.
 
 † DT Swiss tubeless maximum, the same for hooked and hookless: 2.2" 41 PSI (2.8 bar), 2.4" 38 PSI (2.6 bar), 2.5" 35 PSI (2.4 bar), 2.6" 32 PSI (2.2 bar). 2.3" is not listed and uses the 2.4" value. These come from the DT Swiss wheels manual V2024.05; the current manual (V2026.07) gives no figures and says to follow the tire maker's maximum, so always check the tire sidewall too.
+
+### Front and rear tires (MTB)
+
+MTB riders often run a different tire at the back, so in MTB mode a **Rear Tire Model** (and its width) can be set; the default, *Same as front*, uses the front tire. Each wheel is then calculated with its own tire: its SRAM casing factor, its width, and its limit (the lower of the tire's rating and the rim's limit for that width). The limit shown on the card and the chart is the lower of the two wheels'. Road bikes use one tire for both wheels. Saved bikes and settings keep the rear tire.
 
 ### Maxxis MTB tires
 
