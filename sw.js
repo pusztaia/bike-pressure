@@ -59,17 +59,34 @@ async function fetchAndCache(request) {
     return response;
 }
 
+// Where each open page came from ('cache' or 'network'), by client id. Its files
+// follow it, so an old cached page never runs newer code (or the other way round).
+// shortcut: one small entry per page load, never pruned, and lost when the browser stops
+// the worker (files then race on their own again); fine for one person's app.
+const pageSource = new Map();
+
 async function networkFirst(event) {
-    const cached = await cachedResponse(event.request);
-    const network = fetchAndCache(event.request);
+    const { request } = event;
+    const cached = await cachedResponse(request);
+    const source = pageSource.get(event.clientId);
+    if (cached && source === 'cache') return cached;
+
+    const network = fetchAndCache(request);
     // Let a slow download finish in the background so the next load is current.
     event.waitUntil(network.catch(() => {}));
 
     if (!cached) return network;
 
     const fresh = network.then(response => (response.ok ? response : cached)).catch(() => cached);
-    const timeout = new Promise(resolve => setTimeout(() => resolve(cached), NETWORK_TIMEOUT_MS));
-    return Promise.race([fresh, timeout]);
+    // A page that came from the network waits longer for its files from the network too,
+    // but not forever: a connection that hangs still falls back to the cache.
+    const wait = source === 'network' ? 4 * NETWORK_TIMEOUT_MS : NETWORK_TIMEOUT_MS;
+    const timeout = new Promise(resolve => setTimeout(() => resolve(cached), wait));
+    const response = await Promise.race([fresh, timeout]);
+    if (request.mode === 'navigate' && event.resultingClientId) {
+        pageSource.set(event.resultingClientId, response === cached ? 'cache' : 'network');
+    }
+    return response;
 }
 
 self.addEventListener('fetch', event => {

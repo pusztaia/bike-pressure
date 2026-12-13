@@ -385,6 +385,8 @@
             const garageBikes = () => Object.entries(JSON.parse(localStorage.getItem(BIKES_SLOT)) ?? {});
             const before = garageBikes().length;
             const listed = () => doc.querySelectorAll('#garageBikes button').length;
+            // An unsaved change in the calculator; garage work on other bikes must keep it.
+            change(win, 'tireWidth', '30', 'change');
             click('garageButton');
             check('Garage opens in place of the calculator and lists the saved bikes',
                 !doc.getElementById('garageView').hidden && doc.querySelector('.main-grid').hidden && doc.getElementById('bikePickerRow').hidden && listed() === before, `${listed()} / ${before}`);
@@ -402,6 +404,16 @@
                 trail?.weight === 15.5 && trail.defaultRearTire === 'maxxis_assegai_exo' && trail.defaultRearTireWidth === 2.5
                 && listed() === before + 1 && !!doc.querySelector(`#bikeSelect option[value="${trailId}"]`));
 
+            // A second copy may not take a name another bike has.
+            change(win, 'gTemplate', 'giant_trance_x29', 'change');
+            click('gNew');
+            doc.getElementById('gName').value = 'Trail Bike';
+            click('gSave');
+            check('Garage refuses a name another bike already has',
+                !doc.getElementById('garageEditor').hidden && doc.getElementById('gNameHint')?.textContent === 'Name already used by another bike'
+                && garageBikes().length === before + 1);
+            click('gCancel');
+
             const openBike = id => doc.querySelector(`#garageBikes button[data-id="${id}"]`).click();
             openBike(trailId);
             doc.getElementById('gName').value = 'Road Bike';
@@ -418,6 +430,7 @@
             check('Garage deletes the bike', garageBikes().length === before && listed() === before && !Object.fromEntries(garageBikes())[trailId]);
             click('garageDone');
             check('Back to calculator', doc.getElementById('garageView').hidden && !doc.querySelector('.main-grid').hidden);
+            check('Deleting another bike keeps the calculator\'s unsaved changes', v('tireWidth') === '30', v('tireWidth'));
             frame.remove();
             localStorage.removeItem(BIKES_SLOT);
             localStorage.removeItem(STORE_SLOT);

@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as M from './js/model.js';
+import fs from 'node:fs';
+import vm from 'node:vm';
 
 function baseInput(overrides = {}) {
     return {
@@ -187,4 +189,56 @@ test('MTB rear tire can differ from the front', () => {
     assert.equal(lowRear.front.safeMax, 50, 'DHF front max 50 PSI');
     assert.equal(lowRear.safeMax, 40, 'Shown limit is the lower one');
     assert.ok(lowRear.rear.hitLimit && lowRear.rear.outside <= 40, 'Rear capped at 40');
+});
+
+// Service worker: a page's files must come from where the page came from, so an
+// old cached page never runs newer code on a slow connection (and the reverse).
+test('Service worker keeps a page and its files from the same source', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const flush = () => new Promise(resolve => setImmediate(resolve));
+    const store = new Map();
+    const response = body => ({ ok: true, body, clone() { return this; } });
+    const listeners = {};
+    const pending = {};
+    const context = {
+        self: { addEventListener: (type, fn) => { listeners[type] = fn; }, location: { origin: 'http://app' } },
+        caches: { open: async () => ({ match: async key => store.get(typeof key === 'string' ? key : key.url), put: async (url, res) => store.set(url, res) }) },
+        // Each fetch waits until the test answers it.
+        fetch: url => new Promise(resolve => { pending[url] = resolve; }),
+        setTimeout: (...args) => setTimeout(...args),
+        URL
+    };
+    vm.runInNewContext(fs.readFileSync(new URL('./sw.js', import.meta.url), 'utf8'), context);
+    const request = (url, extra = {}) => {
+        let result;
+        listeners.fetch({ request: { url, method: 'GET', mode: 'no-cors' }, respondWith: p => { result = p; }, waitUntil() {}, ...extra });
+        return result;
+    };
+    const PAGE = 'http://app/index.html';
+    const CODE = 'http://app/js/app.js';
+    store.set(PAGE, response('old page'));
+    store.set(CODE, response('old code'));
+
+    // Slow page: after the timeout the cached page is shown; its code must be the cached one too.
+    const page = request(PAGE, { request: { url: PAGE, method: 'GET', mode: 'navigate' }, resultingClientId: 'a' });
+    await flush();
+    t.mock.timers.tick(3000);
+    assert.equal((await page).body, 'old page');
+    const code = request(CODE, { clientId: 'a' });
+    await flush();
+    pending[CODE]?.(response('new code'));
+    assert.equal((await code).body, 'old code', 'cached page gets cached code');
+
+    // Fast page: new from the network; its code waits past 3 s for the network.
+    pending[PAGE](response('new page'));
+    const page2 = request(PAGE, { request: { url: PAGE, method: 'GET', mode: 'navigate' }, resultingClientId: 'b' });
+    await flush();
+    pending[PAGE](response('newer page'));
+    assert.equal((await page2).body, 'newer page');
+    const code2 = request(CODE, { clientId: 'b' });
+    await flush();
+    t.mock.timers.tick(3000);
+    await flush();
+    pending[CODE](response('newer code'));
+    assert.equal((await code2).body, 'newer code', 'network page gets network code');
 });

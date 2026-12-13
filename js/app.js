@@ -166,6 +166,8 @@ export function updateWeightDistro() {
     calculatePressure();
 }
 
+const $g = id => document.getElementById(id);
+
 // Bikes saved by the user, in the same shape as the built-in `bikes`, plus the
 // rim width and manual front ratio. Kept in memory when storage is unavailable.
 let myBikes = loadMyBikes();
@@ -209,6 +211,40 @@ function renderMyBikes() {
     document.getElementById('deleteBikeButton').hidden = !(select.value in myBikes);
 }
 
+// A saved bike from form fields, listed in this order: weight, wheel, rim width,
+// weight split, front ratio, tire, width, rear tire, rear width. Used by
+// "Save as bike" (calculator fields) and the Garage editor (its own fields).
+const CALC_BIKE_FIELDS = ['bikeWeight', 'wheelSelect', 'rimWidth', 'weightDistroProfile', 'customFRatio', 'tireType', 'tireWidth', 'rearTireType', 'rearTireWidth'];
+const GARAGE_BIKE_FIELDS = ['gWeight', 'gWheel', 'gRim', 'gDistro', 'gRatio', 'gTire', 'gTireWidth', 'gRearTire', 'gRearWidth'];
+
+function readBike(name, [weight, wheel, rim, distro, ratio, tire, width, rearTire, rearWidth]) {
+    const rear = $g(rearTire).value;
+    return {
+        name,
+        weight: readNumber(weight),
+        defaultWheel: $g(wheel).value,
+        rimWidth: readNumber(rim),
+        distroProfile: $g(distro).value,
+        customFRatio: readNumber(ratio),
+        defaultTire: $g(tire).value,
+        defaultTireWidth: parseFloat($g(width).value),
+        defaultRearTire: rear,
+        defaultRearTireWidth: rear ? parseFloat($g(rearWidth).value) : null,
+        frameSize: '',
+        tireSetup: 'Tubeless'
+    };
+}
+
+// Another window (e.g. the installed app and a browser tab) may have changed the bikes since this one loaded.
+function storeBike(id, bike) {
+    myBikes = loadMyBikes(myBikes);
+    myBikes[id] = bike;
+    storeMyBikes();
+    renderMyBikes();
+}
+
+const newBikeId = () => 'my_' + Date.now().toString(36);
+
 function toggleSaveBike(open = document.getElementById('saveBikeRow').hidden) {
     const row = document.getElementById('saveBikeRow');
     row.hidden = !open;
@@ -228,26 +264,9 @@ export function saveMyBike() {
         document.getElementById('bikeName').focus();
         return;
     }
-    // Another window (e.g. the installed app and a browser tab) may have changed the bikes since this one loaded.
     myBikes = loadMyBikes(myBikes);
-    const value = id => document.getElementById(id).value;
-    const id = Object.keys(myBikes).find(key => myBikes[key].name === name) ?? 'my_' + Date.now().toString(36);
-    myBikes[id] = {
-        name,
-        weight: readNumber('bikeWeight'),
-        defaultWheel: value('wheelSelect'),
-        rimWidth: readNumber('rimWidth'),
-        distroProfile: value('weightDistroProfile'),
-        customFRatio: readNumber('customFRatio'),
-        defaultTire: value('tireType'),
-        defaultTireWidth: parseFloat(value('tireWidth')),
-        defaultRearTire: value('rearTireType'),
-        defaultRearTireWidth: parseFloat(value('rearTireWidth')),
-        frameSize: '',
-        tireSetup: 'Tubeless'
-    };
-    storeMyBikes();
-    renderMyBikes();
+    const id = Object.keys(myBikes).find(key => myBikes[key].name === name) ?? newBikeId();
+    storeBike(id, readBike(name, CALC_BIKE_FIELDS));
     setBikeKind(bikeKindOf(id));
     document.getElementById('bikeSelect').value = id;
     toggleSaveBike(false);
@@ -262,11 +281,15 @@ export function deleteMyBike(id = document.getElementById('bikeSelect').value) {
     delete myBikes[id];
     storeMyBikes();
     const select = document.getElementById('bikeSelect');
-    if (select.value === id) select.value = 'tcr2025';
+    const inUse = select.value === id;
+    if (inUse) select.value = 'tcr2025';
     renderMyBikes();
-    setBikeKind(bikeKindOf(select.value));
-    updateBike();
-    saveSettings();
+    // Deleting another bike must not reload the calculator and lose its unsaved changes.
+    if (inUse) {
+        setBikeKind(bikeKindOf(select.value));
+        updateBike();
+        saveSettings();
+    }
     return true;
 }
 
@@ -360,7 +383,6 @@ export function updateTireWidths(tireId = 'tireType', widthId = 'tireWidth') {
 
 // ---------- Garage: build, edit, copy and delete own bikes ----------
 let garageEditId = null;
-const $g = id => document.getElementById(id);
 
 export function openGarage(open = true) {
     $g('garageView').hidden = !open;
@@ -464,6 +486,7 @@ export function editGarageBike(id, templateKey) {
     const source = id ? myBikes[id] : (bikes[templateKey] ?? myBikes[templateKey]);
     const kind = isMtbTire(source.defaultTire) ? 'mtb' : 'road';
     $g('gName').value = id ? source.name : `My ${source.name}`;
+    setHint($g('gName'), '');
     $g('gKind').value = kind;
     $g('gWeight').value = source.weight;
     $g('gWheel').value = source.defaultWheel;
@@ -514,25 +537,16 @@ export function saveGarageBike() {
         $g('gName').focus();
         return;
     }
-    const rear = $g('gRearTire').value;
+    // Names pick the bike in "Save as bike", so two bikes must not share one.
     myBikes = loadMyBikes(myBikes);
-    const id = garageEditId ?? 'my_' + Date.now().toString(36);
-    myBikes[id] = {
-        name,
-        weight: readNumber('gWeight'),
-        defaultWheel: $g('gWheel').value,
-        rimWidth: readNumber('gRim'),
-        distroProfile: $g('gDistro').value,
-        customFRatio: readNumber('gRatio'),
-        defaultTire: $g('gTire').value,
-        defaultTireWidth: parseFloat($g('gTireWidth').value),
-        defaultRearTire: rear,
-        defaultRearTireWidth: rear ? parseFloat($g('gRearWidth').value) : null,
-        frameSize: '',
-        tireSetup: 'Tubeless'
-    };
-    storeMyBikes();
-    renderMyBikes();
+    if (Object.entries(myBikes).some(([key, bike]) => key !== garageEditId && bike.name === name)) {
+        setHint($g('gName'), 'Name already used by another bike');
+        $g('gName').focus();
+        return;
+    }
+    setHint($g('gName'), '');
+    const id = garageEditId ?? newBikeId();
+    storeBike(id, readBike(name, GARAGE_BIKE_FIELDS));
     // The bike in use was changed: show the new setup in the calculator.
     if ($g('bikeSelect').value === id) {
         setBikeKind(bikeKindOf(id));
