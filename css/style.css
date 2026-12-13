@@ -222,6 +222,42 @@ select optgroup { background: var(--surface); color: var(--accent); font-style: 
 select option { background: var(--surface); color: var(--text); }
 .select-highlight { border-color: rgba(255, 122, 26, 0.55); background-color: var(--accent-soft); font-weight: 600; }
 
+/* Bike picker: a button that opens a sheet of bike cards. */
+.picker-button {
+    display: grid; gap: 2px; text-align: left; min-height: 56px; padding: 10px 44px 10px 14px; color: var(--text);
+    border: 1px solid rgba(255, 122, 26, 0.55); border-radius: var(--radius-md);
+    background: var(--accent-soft) url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239aa5ba' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center / 16px;
+}
+.picker-button:hover { border-color: var(--accent); }
+.bike-picker-row { margin-bottom: var(--gap); }
+@media (min-width: 900px) { .bike-picker-row { max-width: 400px; } }
+.picker-name { font-size: 16px; font-weight: 600; }
+.picker-info, .sheet-option small { font-size: 12px; font-weight: 500; color: var(--text-muted); }
+.sheet {
+    width: min(560px, calc(100% - 24px)); max-height: min(80dvh, 720px); margin: auto auto max(12px, env(safe-area-inset-bottom));
+    padding: 22px 22px 18px; color: var(--text); background: var(--surface);
+    border: 1px solid var(--border-strong); border-radius: 28px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7);
+}
+@media (min-width: 600px) { .sheet { margin: auto; } }
+.sheet[open] { display: flex; flex-direction: column; }
+.sheet::backdrop { background: rgba(0, 0, 0, 0.65); backdrop-filter: blur(3px); }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--border); }
+.sheet-head h2 { font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
+button.sheet-close { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border-radius: 50%; background: var(--surface-3); border: none; color: var(--text-muted); }
+button.sheet-close:hover { color: var(--text); }
+.sheet-list { display: grid; gap: 10px; overflow-y: auto; overscroll-behavior: contain; padding: 2px; }
+.sheet-group { margin: 6px 4px 0; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-faint); }
+.sheet-option {
+    display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 12px; text-align: left;
+    min-height: 64px; padding: 12px 18px; background: var(--surface); color: var(--text);
+    border: 1px solid var(--border-strong); border-radius: 18px;
+}
+.sheet-option span { font-size: 16px; font-weight: 700; }
+.sheet-option small { grid-column: 1; }
+.sheet-option:hover { background: var(--surface-2); }
+.sheet-option[aria-current="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: var(--surface-2); }
+.sheet-check { grid-column: 2; grid-row: 1 / span 2; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--bg); }
+
 .input-invalid { border-color: var(--warn) !important; box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.2) !important; }
 
 /* Range sliders */

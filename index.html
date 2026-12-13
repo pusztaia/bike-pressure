@@ -59,6 +59,35 @@
             </div>
         </header>
 
+        <!-- Bike picker first: on phones the results come right after it. -->
+        <div class="input-wrapper bike-picker-row" id="bikePickerRow">
+            <label class="input-label" for="bikePicker">Select Bike</label>
+            <!-- The list opens as a sheet; the hidden select keeps the value and the options. -->
+            <button type="button" id="bikePicker" class="picker-button select-highlight" aria-haspopup="dialog" aria-controls="bikeSheet">
+                <span id="bikePickerName" class="picker-name"></span>
+                <span id="bikePickerInfo" class="picker-info"></span>
+            </button>
+            <dialog id="bikeSheet" class="sheet" aria-labelledby="bikeSheetTitle">
+                <div class="sheet-head">
+                    <h2 id="bikeSheetTitle">Bike</h2>
+                    <button type="button" id="bikeSheetClose" class="sheet-close" aria-label="Close">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                    </button>
+                </div>
+                <div id="bikeSheetList" class="sheet-list"></div>
+            </dialog>
+            <select id="bikeSelect" hidden tabindex="-1" aria-hidden="true">
+                <optgroup label="Built-in">
+                    <option value="tcr2025" selected>Giant TCR Adv 0 Di2 2025 (L)</option>
+                    <option value="bmc_ac01">BMC Alpenchallenge 01 THREE (L)</option>
+                    <option value="tcr2022">Giant TCR Advanced 2022 (L)</option>
+                    <option value="mtb_generic">Mountain Bike (generic 29")</option>
+                    <option value="giant_trance_x29">Giant Trance X 29"</option>
+                    <option value="giant_talon29">Giant Talon XC 29"</option>
+                </optgroup>
+            </select>
+        </div>
+
         <!-- Garage: build, edit, copy and delete your own bikes. Opened from the header. -->
         <section id="garageView" class="panel garage" hidden aria-labelledby="garageTitle">
             <div class="group-title"><h2 id="garageTitle" tabindex="-1">Garage</h2></div>
@@ -157,19 +186,6 @@
                         </div>
                     </div>
                     
-                    <div class="input-wrapper">
-                        <label class="input-label" for="bikeSelect">Select Bike</label>
-                        <select id="bikeSelect" class="select-highlight">
-                            <optgroup label="Built-in">
-                                <option value="tcr2025" selected>Giant TCR Adv 0 Di2 2025 (L)</option>
-                                <option value="bmc_ac01">BMC Alpenchallenge 01 THREE (L)</option>
-                                <option value="tcr2022">Giant TCR Advanced 2022 (L)</option>
-                                <option value="mtb_generic">Mountain Bike (generic 29")</option>
-                                <option value="giant_trance_x29">Giant Trance X 29"</option>
-                                <option value="giant_talon29">Giant Talon XC 29"</option>
-                            </optgroup>
-                        </select>
-                    </div>
 
                     <!-- Saves the bike fields of this form (weight, wheel, rim, tire, width, split) under a name. -->
                     <div class="btn-group bike-actions">

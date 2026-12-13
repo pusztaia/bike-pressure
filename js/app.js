@@ -202,7 +202,8 @@ function renderMyBikes() {
         group.label = 'My bikes';
         group.className = 'my-bikes';
         entries.forEach(([id, bike]) => group.append(new Option(bike.name, id)));
-        select.append(group);
+        // Own bikes come first, also when switching type (the first bike of the type is picked).
+        select.prepend(group);
     }
     if (current in bikes || current in myBikes) select.value = current;
     document.getElementById('deleteBikeButton').hidden = !(select.value in myBikes);
@@ -322,6 +323,7 @@ export function updateBike() {
     const bikeKey = document.getElementById('bikeSelect').value;
     const bikeData = bikes[bikeKey] ?? myBikes[bikeKey];
     document.getElementById('deleteBikeButton').hidden = !(bikeKey in myBikes);
+    renderBikePicker();
     if (!bikeData) return;
     document.getElementById('bikeWeight').value = bikeData.weight;
     document.getElementById('bikeTitle').textContent = bikeData.name;
@@ -363,10 +365,75 @@ const $g = id => document.getElementById(id);
 export function openGarage(open = true) {
     $g('garageView').hidden = !open;
     document.querySelector('.main-grid').hidden = open;
+    $g('bikePickerRow').hidden = open;
     $g('safetyBox').hidden = open;
     if (open) $g('stickySummary').hidden = true;
     $g('garageButton').setAttribute('aria-pressed', String(open));
     if (open) showGarageList();
+}
+
+// One line about a bike: weight and tires, e.g. "14 kg · Minion DHF EXO 2.5" / Dissector EXO 2.4"".
+function bikeSummary(bike) {
+    const tireName = key => Array.from($g('tireType').options).find(o => o.value === key)?.textContent ?? key;
+    // Some tire names already carry the width, e.g. "Gravelking Slick TLC (32c)".
+    const tire = (key, w) => {
+        const name = tireName(key);
+        const size = w < 10 ? `${w}"` : `${w}c`;
+        return name.includes(size) ? name : `${name} ${size}`;
+    };
+    const rear = bike.defaultRearTire ? ` / ${tire(bike.defaultRearTire, bike.defaultRearTireWidth)}` : '';
+    return `${bike.weight} kg · ${tire(bike.defaultTire, bike.defaultTireWidth)}${rear}`;
+}
+
+// ---------- Bike picker: the bike menu as a sheet of cards ----------
+function renderBikePicker() {
+    const select = $g('bikeSelect');
+    const bike = bikes[select.value] ?? myBikes[select.value];
+    $g('bikePickerName').textContent = select.selectedOptions[0]?.textContent ?? '';
+    $g('bikePickerInfo').textContent = bike ? bikeSummary(bike) : '';
+}
+
+function openBikeSheet() {
+    const select = $g('bikeSelect');
+    const list = $g('bikeSheetList');
+    list.replaceChildren();
+    const groups = Array.from(select.querySelectorAll('optgroup')).filter(g => !g.hidden);
+    groups.forEach(group => {
+        if (groups.length > 1) {
+            const heading = document.createElement('div');
+            heading.className = 'sheet-group';
+            heading.textContent = group.label;
+            list.append(heading);
+        }
+        Array.from(group.children).filter(o => !o.disabled).forEach(option => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'sheet-option';
+            button.dataset.id = option.value;
+            const selected = option.value === select.value;
+            button.setAttribute('aria-current', String(selected));
+            const name = document.createElement('span');
+            name.textContent = option.textContent;
+            const info = document.createElement('small');
+            const bike = bikes[option.value] ?? myBikes[option.value];
+            info.textContent = bike ? bikeSummary(bike) : '';
+            button.append(name, info);
+            if (selected) button.insertAdjacentHTML('beforeend', '<span class="sheet-check" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>');
+            list.append(button);
+        });
+    });
+    $g('bikeSheet').showModal();
+    list.querySelector('[aria-current="true"]')?.focus();
+}
+
+function pickBike(id) {
+    const select = $g('bikeSelect');
+    $g('bikeSheet').close();
+    $g('bikePicker').focus();
+    if (id === select.value) return;
+    select.value = id;
+    // The same event as picking from the old menu: loads the bike and saves the choice.
+    select.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
 function showGarageList() {
@@ -381,10 +448,7 @@ function showGarageList() {
         const name = document.createElement('span');
         name.textContent = bike.name;
         const info = document.createElement('small');
-        const tireName = key => $g('tireType').querySelector(`option[value="${key}"]`)?.textContent ?? key;
-        const rear = bike.defaultRearTire ? ` / ${tireName(bike.defaultRearTire)} ${bike.defaultRearTireWidth}"` : '';
-        const width = w => (w < 10 ? `${w}"` : `${w}c`);
-        info.textContent = `${bike.weight} kg · ${tireName(bike.defaultTire)} ${width(bike.defaultTireWidth)}${rear}`;
+        info.textContent = bikeSummary(bike);
         button.append(name, info);
         const item = document.createElement('li');
         item.append(button);
@@ -642,6 +706,21 @@ export function initApp() {
     });
 
     document.getElementById('bikeSelect')?.addEventListener('change', updateBike);
+    $g('bikePicker').addEventListener('click', openBikeSheet);
+    $g('bikeSheetClose').addEventListener('click', () => {
+        $g('bikeSheet').close();
+        $g('bikePicker').focus();
+    });
+    $g('bikeSheetList').addEventListener('click', event => {
+        const id = event.target.closest('.sheet-option')?.dataset.id;
+        if (id) pickBike(id);
+    });
+    // A tap on the dimmed backdrop (outside the sheet's box) closes it.
+    $g('bikeSheet').addEventListener('click', event => {
+        const box = $g('bikeSheet').getBoundingClientRect();
+        const outside = event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
+        if (event.target === $g('bikeSheet') && outside) $g('bikeSheet').close();
+    });
     document.getElementById('wheelSelect')?.addEventListener('change', updateWheel);
     document.getElementById('weightDistroProfile')?.addEventListener('change', updateWeightDistro);
     // The top-left icon reloads the app. Settings are already saved; the service

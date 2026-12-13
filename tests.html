@@ -160,6 +160,22 @@
             setValue('bikeSelect', 'bmc_ac01', 'change');
             check('BMC uses hooked rim and 32c', $('rimBadge').textContent.includes('Hooked') && $('tireWidth').value === '32');
 
+            // Bike picker: a sheet of the bikes of this type; picking one loads it.
+            $('bikePicker').click();
+            const sheetIds = () => Array.from(doc.querySelectorAll('#bikeSheetList .sheet-option')).map(b => b.dataset.id);
+            check('Bike picker opens a sheet with the road bikes, the current one marked',
+                $('bikeSheet').open && sheetIds().includes('tcr2025') && !sheetIds().includes('mtb_generic')
+                && doc.querySelector('#bikeSheetList [aria-current="true"]')?.dataset.id === $('bikeSelect').value, sheetIds().join());
+            doc.querySelector('#bikeSheetList [data-id="bmc_ac01"]').click();
+            settle(win);
+            check('Picking a bike closes the sheet and loads it',
+                !$('bikeSheet').open && $('bikeSelect').value === 'bmc_ac01' && $('bikePickerName').textContent.startsWith('BMC')
+                && $('bikePickerInfo').textContent.includes('9.6 kg') && $('tireType').value === 'panaracer_gravelking_slick');
+            setValue('bikeSelect', 'tcr2025', 'change');
+            check('The picker follows the bike', $('bikePickerName').textContent.startsWith('Giant TCR Adv 0'));
+            check('The bike picker comes before the results',
+                !!($('bikePicker').compareDocumentPosition($('results')) & win.Node.DOCUMENT_POSITION_FOLLOWING));
+
             // Bike type picker: MTB shows only MTB bikes, wheels and tires.
             $('kindButton').click();
             check('Bike type button opens the menu', !$('kindMenu').hidden && $('kindButton').getAttribute('aria-expanded') === 'true');
@@ -352,6 +368,7 @@
             doc = win.document;
             const mine = Array.from(doc.getElementById('bikeSelect').options).find(o => o.textContent === 'Enduro Hope');
             check('Saved bike survives a reload', !!mine);
+            check('Own bikes are listed first', doc.getElementById('bikeSelect').querySelector('optgroup')?.label === 'My bikes');
             change(win, 'bikeSelect', mine?.value, 'change');
             const v = id => doc.getElementById(id).value;
             check('Saved bike brings back its wheel, rim, tire, width and weight',
@@ -370,7 +387,7 @@
             const listed = () => doc.querySelectorAll('#garageBikes button').length;
             click('garageButton');
             check('Garage opens in place of the calculator and lists the saved bikes',
-                !doc.getElementById('garageView').hidden && doc.querySelector('.main-grid').hidden && listed() === before, `${listed()} / ${before}`);
+                !doc.getElementById('garageView').hidden && doc.querySelector('.main-grid').hidden && doc.getElementById('bikePickerRow').hidden && listed() === before, `${listed()} / ${before}`);
             change(win, 'gTemplate', 'giant_trance_x29', 'change');
             click('gNew');
             check('A new bike starts as a copy of the chosen one',
