@@ -236,6 +236,10 @@
             setValue('bikeSelect', 'mtb_generic', 'change');
             const enabledWidths = () => Array.from($('tireWidth').options).filter(o => !o.disabled).map(o => o.value).join(',');
             check('MTB offers 2.2–2.6" widths only', enabledWidths() === '2.2,2.3,2.4,2.5,2.6', enabledWidths());
+            setValue('tireType', 'maxxis_assegai_exo', 'change');
+            check('Maxxis Assegai offers its 29" widths and picks one', enabledWidths() === '2.5,2.6' && $('tireWidth').value === '2.5', enabledWidths());
+            setValue('tireType', 'mtb_trail', 'change');
+            setValue('tireWidth', '2.4', 'change');
             check('MTB uses the MTB rim and hides the frame size',
                 $('rimBadge').textContent.startsWith('MTB') && $('frameBadge').hidden && $('rimWidth').value === '30');
             check('MTB trail pressure is in the 20–30 PSI range', num('frontPSI') > 20 && num('rearPSI') < 30,

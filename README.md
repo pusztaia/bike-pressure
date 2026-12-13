@@ -161,6 +161,30 @@ The front/rear split is 48.5/51.5 (SRAM gives 48.3–48.6% front). The MTB floor
 
 † DT Swiss tubeless maximum, the same for hooked and hookless: 2.2" 41 PSI (2.8 bar), 2.4" 38 PSI (2.6 bar), 2.5" 35 PSI (2.4 bar), 2.6" 32 PSI (2.2 bar). 2.3" is not listed and uses the 2.4" value. These come from the DT Swiss wheels manual V2024.05; the current manual (V2026.07) gives no figures and says to follow the tire maker's maximum, so always check the tire sidewall too.
 
+### Maxxis MTB tires
+
+29" tubeless-ready Maxxis tires from the [maxxis.com](https://www.maxxis.com/us/) spec tables (read December 2026). Each model is offered in the widths Maxxis makes in 29", with Maxxis's maximum pressure for that width; where SKUs of one width differ, the lowest is used. The casing picks the SRAM factor: EXO = standard (×1), EXO+ / DoubleDown / DH = reinforced (×0.948). XC race models use SRAM's XC ride style (×0.857).
+
+| Tire | Casing option(s) | 29" widths → max PSI |
+|---|---|---|
+| Minion DHF | EXO; EXO+ / DD / DH | 2.3 → 60, 2.5 → 50, 2.6 → 40 |
+| Minion DHR II | EXO | 2.3 → 60, 2.4 → 50, 2.6 → 40 |
+| Minion DHR II | EXO+ / DD / DH | 2.3 → 60, 2.4 → 50, 2.5 → 50, 2.6 → 40 |
+| Assegai | EXO; EXO+ / DD / DH | 2.5 → 50, 2.6 → 40 |
+| Dissector | EXO; EXO+ / DD / DH | 2.4 → 50, 2.6 → 40 |
+| High Roller III | EXO+ / DD / DH | 2.4 → 50 |
+| Aggressor | EXO; DoubleDown | 2.3 → 60, 2.5 → 50 |
+| Shorty | EXO; DD / DH | 2.4 → 40 |
+| Rekon | EXO | 2.25 → 60, 2.4 → 50, 2.6 → 40 |
+| Rekon | EXO+ | 2.4 → 50, 2.6 → 40 |
+| Forekaster | EXO; EXO+ | 2.4 → 50, 2.6 → 40 |
+| Rekon Race (XC) | EXO | 2.25 → 60, 2.35 → 60, 2.4 → 40 |
+| Aspen (XC) | EXO | 2.25 → 50, 2.4 → 40 |
+| Ikon (XC) | EXO | 2.2 → 60, 2.35 → 40, 2.6 → 40 |
+| Ardent Race (XC) | EXO | 2.2 → 60, 2.35 → 60 |
+
+Left out: 2.8" and 3.0" sizes (outside the fitted 2.2–2.6" range), Minion SS (no spec table could be read), and Ikon 29x2.40, whose page says 25 PSI, which looks like a typo. The effective limit is the lower of the tire's and the rim's, so a 2.6" tire on a DT Swiss rim is held at DT's 32 PSI.
+
 ## Safety Limits
 
 The calculator always applies a safety ceiling:

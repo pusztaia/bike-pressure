@@ -151,3 +151,24 @@ test('DT Swiss MTB limit by tire width', () => {
     assert.equal(max(2.3, 'dt_e1900'), 38, '2.3" takes the safer 2.4" value');
     assert.equal(max(2.6, 'dt_exc'), 32);
 });
+
+test('Rim limit for widths the rim table does not list', () => {
+    const dt = M.wheelsets.dt_e1900;
+    assert.equal(M.rimLimitFor(dt, 2.35), 38, '2.35" takes the 2.4" row');
+    assert.equal(M.rimLimitFor(dt, 2.25), 38, '2.25" takes the 2.3" row');
+    assert.equal(M.rimLimitFor(dt, 2.8), 32, 'wider than the table takes the widest row');
+    assert.equal(M.rimLimitFor(M.wheelsets.hope_fortus30, 2.35), 55, 'no table: the rim limit');
+});
+
+test('Maxxis MTB tires', () => {
+    assert.deepEqual(M.tireWidths.maxxis_assegai_exo, [2.5, 2.6], 'Assegai 29" comes in 2.5 and 2.6');
+    assert.ok(!M.tireWidths.maxxis_ikon.includes(2.4), 'Ikon 2.40 is left out');
+    const run = (tireType, tireWidth, wheel) => M.computePressure(baseInput({ tireType, tireWidth, rimWidth: 30, wheel, riderWeight: 78, bikeWeight: 14, frontRatio: 0.485 }));
+    assert.equal(run('maxxis_dhf_tough', 2.5, 'hope_fortus30').safeMax, 50, 'DHF 2.5 max 50 PSI under the 55 PSI Hope rim');
+    assert.equal(run('maxxis_dhr2_exo', 2.6, 'dt_e1900').safeMax, 32, 'DT 2.6" limit 32 PSI under the 40 PSI tire');
+    // Casing and style factors match the generic MTB tires.
+    const avg = r => (r.front.outside + r.rear.outside) / 2;
+    assertNear(avg(run('maxxis_dissector_exo', 2.4, 'mtb')), avg(run('mtb_trail', 2.4, 'mtb')), 0.01, 'EXO = standard casing');
+    assertNear(avg(run('maxxis_dissector_tough', 2.4, 'mtb')), avg(run('mtb_enduro', 2.4, 'mtb')), 0.01, 'EXO+ / DD / DH = reinforced');
+    assertNear(avg(run('maxxis_aspen', 2.4, 'mtb')), avg(run('mtb_xc', 2.4, 'mtb')), 0.01, 'XC race tires = XC style');
+});

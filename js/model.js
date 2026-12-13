@@ -45,9 +45,55 @@ export const tireMaxByWidth = {
     }
 };
 
+// Maxxis 29" tubeless-ready MTB tires (maxxis.com spec tables, read 2026-12-13).
+// Max PSI by width; where SKUs of one width differ, the lowest. Casing maps to
+// SRAM's: EXO = standard, EXO+ / DoubleDown / DH = reinforced. XC race models use
+// SRAM's XC ride style. Ikon 29x2.40 is left out: its page says 25 PSI, likely a typo.
+const MAXXIS = {
+    maxxis_dhf_exo: { style: 'standard', max: { 2.3: 60, 2.5: 50, 2.6: 40 } },
+    maxxis_dhf_tough: { style: 'reinforced', max: { 2.3: 60, 2.5: 50, 2.6: 40 } },
+    maxxis_dhr2_exo: { style: 'standard', max: { 2.3: 60, 2.4: 50, 2.6: 40 } },
+    maxxis_dhr2_tough: { style: 'reinforced', max: { 2.3: 60, 2.4: 50, 2.5: 50, 2.6: 40 } },
+    maxxis_assegai_exo: { style: 'standard', max: { 2.5: 50, 2.6: 40 } },
+    maxxis_assegai_tough: { style: 'reinforced', max: { 2.5: 50, 2.6: 40 } },
+    maxxis_dissector_exo: { style: 'standard', max: { 2.4: 50, 2.6: 40 } },
+    maxxis_dissector_tough: { style: 'reinforced', max: { 2.4: 50, 2.6: 40 } },
+    maxxis_hr3_tough: { style: 'reinforced', max: { 2.4: 50 } },
+    maxxis_aggressor_exo: { style: 'standard', max: { 2.3: 60, 2.5: 50 } },
+    maxxis_aggressor_dd: { style: 'reinforced', max: { 2.3: 60, 2.5: 50 } },
+    maxxis_shorty_exo: { style: 'standard', max: { 2.4: 40 } },
+    maxxis_shorty_tough: { style: 'reinforced', max: { 2.4: 40 } },
+    maxxis_rekon_exo: { style: 'standard', max: { 2.25: 60, 2.4: 50, 2.6: 40 } },
+    maxxis_rekon_exoplus: { style: 'reinforced', max: { 2.4: 50, 2.6: 40 } },
+    maxxis_forekaster_exo: { style: 'standard', max: { 2.4: 50, 2.6: 40 } },
+    maxxis_forekaster_exoplus: { style: 'reinforced', max: { 2.4: 50, 2.6: 40 } },
+    maxxis_rekon_race: { style: 'xc', max: { 2.25: 60, 2.35: 60, 2.4: 40 } },
+    maxxis_aspen: { style: 'xc', max: { 2.25: 50, 2.4: 40 } },
+    maxxis_ikon: { style: 'xc', max: { 2.2: 60, 2.35: 40, 2.6: 40 } },
+    maxxis_ardent_race: { style: 'xc', max: { 2.2: 60, 2.35: 60 } }
+};
+
+const MTB_STYLE = { xc: 0.857, standard: 1, reinforced: 0.948 };
+Object.entries(MAXXIS).forEach(([key, tire]) => {
+    mtbStyleFactor[key] = MTB_STYLE[tire.style];
+    tireWidths[key] = Object.keys(tire.max).map(Number);
+    tireMaxByWidth[key] = tire.max;
+});
+
 // Rated maximum for a tire at a given width and rim type, or undefined if unknown.
+// A width entry is either one number or { hooked, hookless }.
 export function tireMaxFor(tireType, tireWidth, rimType) {
-    return tireMaxByWidth[tireType]?.[tireWidth]?.[rimType] ?? tireMaxPressure[tireType];
+    const byWidth = tireMaxByWidth[tireType]?.[tireWidth];
+    return (typeof byWidth === 'number' ? byWidth : byWidth?.[rimType]) ?? tireMaxPressure[tireType];
+}
+
+// Rim limit for a tire width. A width the rim's table does not list takes the
+// next wider listed width, whose limit is lower; past the table, the widest row.
+export function rimLimitFor(wheel, tireWidth) {
+    const table = wheel.limitByWidth;
+    if (!table) return wheel.limit;
+    const widths = Object.keys(table).map(Number).sort((a, b) => a - b);
+    return table[widths.find(w => w >= tireWidth) ?? widths[widths.length - 1]];
 }
 
 export const bikes = {
@@ -198,7 +244,7 @@ export function computePressure(input) {
 
     const rawTireMax = tireMaxFor(input.tireType, input.tireWidth, wheel.type);
     const tireMax = rawTireMax ?? DEFAULT_TIRE_MAX_PSI;
-    const rimMax = wheel.limitByWidth?.[input.tireWidth] ?? wheel.limit;
+    const rimMax = rimLimitFor(wheel, input.tireWidth);
     const safeMax = Math.min(rimMax, tireMax);
 
     const wheelResult = share => {
