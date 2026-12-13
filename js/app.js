@@ -4,6 +4,7 @@ import {
     bikes,
     wheelsets,
     tireWidths,
+    ROAD_WIDTHS,
     weightDistributionRatios,
     HOOKLESS_MAX_PSI,
     PSI_PER_BAR,
@@ -143,7 +144,7 @@ export function readInputs() {
         outsideTemp: readNumber('ambientTemp'),
         garageTemp: readNumber('inflationTemp'),
         tireType: document.getElementById('tireType').value,
-        tireWidth: parseInt(document.getElementById('tireWidth').value),
+        tireWidth: parseFloat(document.getElementById('tireWidth').value),
         wheel: document.getElementById('wheelSelect').value,
         rimWidth: readNumber('rimWidth'),
         surface: parseInt(document.getElementById('surfaceSlider').value),
@@ -165,6 +166,7 @@ export function updateBike() {
     document.getElementById('bikeWeight').value = bikeData.weight;
     document.getElementById('bikeTitle').textContent = bikeData.name;
     document.getElementById('frameBadge').textContent = 'Size ' + bikeData.frameSize;
+    document.getElementById('frameBadge').hidden = !bikeData.frameSize;
     document.getElementById('setupBadge').textContent = bikeData.tireSetup;
     document.getElementById('wheelSelect').value = bikeData.defaultWheel;
     document.getElementById('weightDistroProfile').value = bikeData.distroProfile;
@@ -176,15 +178,15 @@ export function updateBike() {
 
 // Only offer the widths the selected tire model is made in.
 export function updateTireWidths() {
-    const allowed = tireWidths[document.getElementById('tireType').value];
+    const allowed = tireWidths[document.getElementById('tireType').value] ?? ROAD_WIDTHS;
     const widthSelect = document.getElementById('tireWidth');
     Array.from(widthSelect.options).forEach(option => {
-        const ok = !allowed || allowed.includes(Number(option.value));
+        const ok = allowed.includes(Number(option.value));
         option.disabled = !ok;
         option.hidden = !ok;
     });
     if (widthSelect.selectedOptions[0]?.disabled) {
-        widthSelect.value = String(allowed.includes(28) ? 28 : allowed[0]);
+        widthSelect.value = String([28, 2.4].find(w => allowed.includes(w)) ?? allowed[0]);
     }
 }
 
@@ -199,7 +201,17 @@ export function updateWheel() {
 
     document.getElementById('rimWidth').value = wData.w;
 
-    if (wData.type === 'hookless') {
+    if (wData.mtb) {
+        badge.textContent = { hookless: 'MTB Hookless', hooked: 'MTB Hooked' }[wData.type] ?? 'MTB Rim';
+        badge.className = 'badge safe-tech';
+        document.getElementById('safetyLabelVal').style.color = "var(--ok)";
+        box.className = "warning-box safe-mode";
+        header.textContent = 'MTB Tubeless Protocols';
+        const rimMax = wData.limitByWidth
+            ? `${Object.entries(wData.limitByWidth).map(([w, psi]) => `${w}": ${psi}`).join(', ')} PSI by tire width (tubeless)`
+            : `${wData.limit} PSI (${(wData.limit / PSI_PER_BAR).toFixed(1)} bar)`;
+        list.innerHTML = `<li><strong>Rim max:</strong> ${rimMax}. Also check the maximum printed on the tire.</li><li><strong>Inserts:</strong> not modelled; start from this value and adjust.</li>`;
+    } else if (wData.type === 'hookless') {
         badge.textContent = 'Hookless';
         badge.className = 'badge danger-tech';
         document.getElementById('safetyLabelVal').style.color = "var(--danger)";
@@ -248,7 +260,7 @@ export function runPressureCalculation() {
     // On hooked rims the tire's own rating is normally the effective ceiling.
     const wheelData = wheelsets[input.wheel];
     if (wheelData) {
-        const limitName = result.safeMax < wheelData.limit
+        const limitName = result.safeMax < result.rimMax
             ? 'Tire Max Limit'
             : wheelData.type === 'hookless' ? 'Hookless Limit' : 'Rim Max Limit';
         document.getElementById('safetyLabelVal').textContent = `MAX ${result.safeMax} PSI`;

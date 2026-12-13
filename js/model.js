@@ -4,8 +4,19 @@
 export const tireWidths = {
     cadex_race: [28, 30],
     cadex_classics: [28, 30],
-    conti_gp5000astr: [25, 28, 32]
+    conti_gp5000astr: [25, 28, 32],
+    mtb_xc: [2.2, 2.3, 2.4, 2.5, 2.6],
+    mtb_trail: [2.2, 2.3, 2.4, 2.5, 2.6],
+    mtb_enduro: [2.2, 2.3, 2.4, 2.5, 2.6]
 };
+
+// Widths offered for road tires that are not listed above.
+export const ROAD_WIDTHS = [25, 28, 30, 32];
+
+// MTB tires (width in inches) by riding style, as a factor on the Trail pressure.
+// SRAM guide: XC ride style 0.857 of Trail; Enduro = Trail with reinforced casing (0.948).
+export const mtbStyleFactor = { mtb_xc: 0.857, mtb_trail: 1, mtb_enduro: 0.948 };
+export const MTB_MIN_PSI = 15;
 
 export const tireMaxPressure = {
     cadex_race: 95, cadex_classics: 95, giant_gavia_course: 105, giant_gavia_fondo: 105, giant_gavia_ac: 105,
@@ -69,21 +80,51 @@ export const bikes = {
         defaultTireWidth: 28,
         frameSize: 'L',
         tireSetup: 'Tubeless'
+    },
+    'mtb_generic': {
+        name: 'Mountain Bike (generic 29")',
+        weight: 14,
+        defaultWheel: 'mtb',
+        distroProfile: 'mtb',
+        defaultTire: 'mtb_trail',
+        defaultTireWidth: 2.4,
+        frameSize: '',
+        tireSetup: 'Tubeless'
     }
 };
 
 // ETRTO maximum for hookless rims: 5 bar.
 export const HOOKLESS_MAX_PSI = 73;
 
+// DT Swiss tubeless maximum by tire width (inches -> PSI). 2.3" is not listed;
+// it takes the 2.4" value to stay on the safe side.
+export const DT_MTB_TL_MAX = { 2.2: 41, 2.3: 38, 2.4: 38, 2.5: 35, 2.6: 32 };
+
 export const wheelsets = {
     'dtc1800': { type: 'hooked', limit: 110, name: 'Hooked Rim', w: 22 },
     'slr0': { type: 'hookless', limit: HOOKLESS_MAX_PSI, name: 'Hookless', w: 22.4 },
-    'dtswiss': { type: 'hooked', limit: 110, name: 'Hooked Rim', w: 18.0 }
+    'dtswiss': { type: 'hooked', limit: 110, name: 'Hooked Rim', w: 18.0 },
+    // shortcut: generic conservative 35 PSI (2.4 bar) cap; most MTB tires and rims allow more.
+    'mtb': { type: 'mtb', mtb: true, limit: 35, name: 'MTB Rim', w: 30 },
+    // Hope Fortus (Pro 5 data sheets, hopetech.com, read 2026-12): recommended
+    // max 55 PSI on every width; hooked bead seen in the profile drawings.
+    'hope_fortus23': { type: 'hooked', mtb: true, limit: 55, name: 'Hope Fortus 23', w: 23 },
+    'hope_fortus26': { type: 'hooked', mtb: true, limit: 55, name: 'Hope Fortus 26', w: 26 },
+    'hope_fortus30': { type: 'hooked', mtb: true, limit: 55, name: 'Hope Fortus 30 / 30 SC', w: 30 },
+    'hope_fortus35': { type: 'hooked', mtb: true, limit: 55, name: 'Hope Fortus 35', w: 35 },
+    // DT Swiss Enduro series (dtswiss.com, read 2026-12). The limit depends on tire
+    // width, the same for hooked and hookless (DT Swiss wheels manual V2024.05, tubeless).
+    'dt_e1900': { type: 'hooked', mtb: true, limit: 41, limitByWidth: DT_MTB_TL_MAX, name: 'DT Swiss E 1900 / EX 1700', w: 30 },
+    'dt_exc': { type: 'hookless', mtb: true, limit: 41, limitByWidth: DT_MTB_TL_MAX, name: 'DT Swiss EXC 1200 / EXC 1500 / EXC 330', w: 30 },
+    'dt_rim30': { type: 'hooked', mtb: true, limit: 41, limitByWidth: DT_MTB_TL_MAX, name: 'DT Swiss EX 511 / E 532 / EX 441 / E 593', w: 30 },
+    'dt_rim25': { type: 'hooked', mtb: true, limit: 41, limitByWidth: DT_MTB_TL_MAX, name: 'DT Swiss E 512 / EX 471', w: 25 },
+    'dt_533d': { type: 'hooked', mtb: true, limit: 41, limitByWidth: DT_MTB_TL_MAX, name: 'DT Swiss 533D', w: 22 }
 };
 
 // Front share of front+rear pressure, so 0.5 means equal.
 export const weightDistributionRatios = {
     'road_race': 0.48,
+    'mtb': 0.485,
     'fitness': 0.46
 };
 
@@ -131,24 +172,40 @@ export function averagePressure({ totalWeight, rimWidth, tireWidth, surface, pre
     return avgPSI;
 }
 
+// Average MTB pressure, fitted to SRAM's tire pressure guide (axs.sram.com,
+// MTB Trail/XC, 29", hookless, standard casing, queried 2026-12): 54 points,
+// max error 0.21 PSI. Reference: 92 kg system, 2.4", 30 mm rim -> 23.8 PSI.
+export function mtbAveragePressure({ totalWeight, rimWidth, tireWidth, tireType, surface, preference, rimType }) {
+    const trail = 23.78 * Math.pow(totalWeight / 92, 0.4815)
+        * Math.exp(-0.3484 * (tireWidth - 2.4)) * Math.exp(-0.00937 * (rimWidth - 30));
+    // SRAM wet is -10%; mixed and rough are the road steps scaled to MTB level.
+    const surfaceFactor = { 1: 1, 2: 0.97, 3: 0.9, 4: 0.87 }[surface] ?? 1;
+    // SRAM: the same setup on a hooked rim gets about 7.7% more.
+    const rimFactor = rimType === 'hooked' ? 1.077 : 1;
+    return trail * mtbStyleFactor[tireType] * rimFactor * surfaceFactor * (1 + preferenceAdjustment(preference) / 61);
+}
+
 // First calculates the desired OUTSIDE pressure from the bike setup,
 // then works backwards to the GARAGE pump value. If the garage value has
 // to be capped for safety, `outside` is the safe achievable pressure.
 export function computePressure(input) {
     const totalWeight = input.riderWeight + input.bikeWeight + input.gearWeight
         + input.bottleCount * input.bottleWeight;
-    const avgPSI = averagePressure({ ...input, totalWeight });
-
     const wheel = wheelsets[input.wheel];
+    const mtb = input.tireType in mtbStyleFactor;
+    const avgPSI = (mtb ? mtbAveragePressure : averagePressure)({ ...input, totalWeight, rimType: wheel.type });
+    const minPSI = mtb ? MTB_MIN_PSI : MIN_PRESSURE_PSI;
+
     const rawTireMax = tireMaxFor(input.tireType, input.tireWidth, wheel.type);
     const tireMax = rawTireMax ?? DEFAULT_TIRE_MAX_PSI;
-    const safeMax = Math.min(wheel.limit, tireMax);
+    const rimMax = wheel.limitByWidth?.[input.tireWidth] ?? wheel.limit;
+    const safeMax = Math.min(rimMax, tireMax);
 
     const wheelResult = share => {
-        const target = clamp(2 * avgPSI * share, MIN_PRESSURE_PSI, safeMax);
+        const target = clamp(2 * avgPSI * share, minPSI, safeMax);
         const requiredGarage = convertGaugePressure(target, input.outsideTemp, input.garageTemp);
-        const garage = clamp(requiredGarage, MIN_PRESSURE_PSI, safeMax);
-        const outside = clamp(convertGaugePressure(garage, input.garageTemp, input.outsideTemp), MIN_PRESSURE_PSI, safeMax);
+        const garage = clamp(requiredGarage, minPSI, safeMax);
+        const outside = clamp(convertGaugePressure(garage, input.garageTemp, input.outsideTemp), minPSI, safeMax);
         const hitLimit = requiredGarage > safeMax || target >= safeMax - 0.5;
         return { target, garage, outside, hitLimit };
     };
@@ -156,6 +213,7 @@ export function computePressure(input) {
     return {
         totalWeight,
         safeMax,
+        rimMax,
         tireMaxKnown: rawTireMax !== undefined,
         front: wheelResult(input.frontRatio),
         rear: wheelResult(1 - input.frontRatio)

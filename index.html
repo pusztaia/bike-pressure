@@ -65,12 +65,13 @@
                             <option value="tcr2025" selected>Giant TCR Adv 0 Di2 2025 (L)</option>
                             <option value="bmc_ac01">BMC Alpenchallenge 01 THREE (L)</option>
                             <option value="tcr2022">Giant TCR Advanced 2022 (L)</option>
+                            <option value="mtb_generic">Mountain Bike (generic 29")</option>
                         </select>
                     </div>
                     
                     <div class="input-wrapper">
                         <label class="input-label" for="bikeWeight">Bike Weight (kg)</label>
-                        <input type="text" id="bikeWeight" value="7.6" min="5" max="15" step="0.1" inputmode="decimal">
+                        <input type="text" id="bikeWeight" value="7.6" min="5" max="25" step="0.1" inputmode="decimal">
                     </div>
 
                     <div class="input-wrapper">
@@ -78,6 +79,7 @@
                         <select id="weightDistroProfile">
                             <option value="road_race">Road Race (48/52)</option>
                             <option value="fitness">Fitness Bike (46/54)</option>
+                            <option value="mtb">Mountain Bike (48.5/51.5)</option>
                             <option value="manual">Manual Input</option>
                         </select>
                     </div>
@@ -93,6 +95,18 @@
                             <option value="dtc1800">DT SWISS C 1800 SPLINE 23 DB (Hooked)</option>
                             <option value="slr0" selected>Giant/CADEX SLR 0 (Hookless)</option>
                             <option value="dtswiss">DT Swiss PR 1600 32 (Hooked)</option>
+                            <optgroup label="Mountain bike" id="mtbWheels">
+                                <option value="mtb">Generic MTB rim (30 mm)</option>
+                                <option value="hope_fortus23">Hope Fortus 23 (Hooked)</option>
+                                <option value="hope_fortus26">Hope Fortus 26 (Hooked)</option>
+                                <option value="hope_fortus30">Hope Fortus 30 / 30 SC (Hooked)</option>
+                                <option value="hope_fortus35">Hope Fortus 35 (Hooked)</option>
+                                <option value="dt_e1900">DT Swiss E 1900 / EX 1700 (30 mm, Hooked)</option>
+                                <option value="dt_exc">DT Swiss EXC 1200 / 1500 / EXC 330 (30 mm, Hookless)</option>
+                                <option value="dt_rim30">DT Swiss EX 511 / E 532 / EX 441 / E 593 (30 mm, Hooked)</option>
+                                <option value="dt_rim25">DT Swiss E 512 / EX 471 (25 mm, Hooked)</option>
+                                <option value="dt_533d">DT Swiss 533D (22 mm, Hooked)</option>
+                            </optgroup>
                         </select>
                     </div>
 
@@ -151,6 +165,11 @@
                             <optgroup label="Goodyear">
                                 <option value="goodyear_eagle">Goodyear Eagle F1 R</option>
                             </optgroup>
+                            <optgroup label="Mountain bike (by riding style)">
+                                <option value="mtb_xc">XC tire (standard casing)</option>
+                                <option value="mtb_trail">Trail tire (standard casing)</option>
+                                <option value="mtb_enduro">Enduro tire (reinforced casing)</option>
+                            </optgroup>
                         </select>
                     </div>
 
@@ -161,6 +180,11 @@
                             <option value="28" selected>28c (Recommended)</option>
                             <option value="30">30c</option>
                             <option value="32">32c (Comfort)</option>
+                            <option value="2.2">2.2"</option>
+                            <option value="2.3">2.3"</option>
+                            <option value="2.4">2.4"</option>
+                            <option value="2.5">2.5"</option>
+                            <option value="2.6">2.6"</option>
                         </select>
                     </div>
                 </div>

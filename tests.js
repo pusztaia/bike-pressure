@@ -119,3 +119,35 @@ test('Safety limits and clamping', () => {
 
     assert.equal(M.computePressure(baseInput({ tireType: 'nope' })).tireMaxKnown, false, 'Unknown tire is reported');
 });
+
+// SRAM guide, MTB, 29" hookless, standard casing, 14 kg bike (queried 2026-12).
+// [style tire, rider kg, width ", rim mm, front bar, rear bar]
+test('SRAM MTB calibration', () => {
+    const sram = [
+        ['mtb_trail', 78, 2.4, 30, 1.58, 1.68], ['mtb_trail', 55, 2.2, 25, 1.57, 1.66],
+        ['mtb_trail', 110, 2.6, 35, 1.64, 1.75], ['mtb_xc', 78, 2.4, 30, 1.35, 1.44],
+        ['mtb_xc', 110, 2.2, 25, 1.78, 1.89]
+    ];
+    sram.forEach(([tireType, rider, tireWidth, rimWidth, f, r]) => {
+        const res = M.computePressure(baseInput({ tireType, riderWeight: rider, bikeWeight: 14, tireWidth, rimWidth, wheel: 'mtb', frontRatio: 0.485 }));
+        assertNear(res.front.outside, f * M.PSI_PER_BAR, 0.5, `SRAM ${tireType} ${rider} kg front`);
+        assertNear(res.rear.outside, r * M.PSI_PER_BAR, 0.5, `SRAM ${tireType} ${rider} kg rear`);
+    });
+});
+
+// SRAM: the same trail setup on a hooked rim (1.70 / 1.81 bar), and Hope's 55 PSI rim limit.
+test('MTB hooked rim and rim limit', () => {
+    const res = M.computePressure(baseInput({ tireType: 'mtb_trail', riderWeight: 78, bikeWeight: 14, tireWidth: 2.4, rimWidth: 30, wheel: 'hope_fortus30', frontRatio: 0.485 }));
+    assertNear(res.front.outside, 1.70 * M.PSI_PER_BAR, 0.5, 'SRAM hooked front');
+    assertNear(res.rear.outside, 1.81 * M.PSI_PER_BAR, 0.5, 'SRAM hooked rear');
+    assert.equal(res.safeMax, 55, 'Hope Fortus max 55 PSI');
+    assert.ok(res.front.outside >= M.MTB_MIN_PSI, 'MTB floor is 15 PSI, not the road 30');
+});
+
+// DT Swiss: the rim limit follows the tire width (manual V2024.05, tubeless).
+test('DT Swiss MTB limit by tire width', () => {
+    const max = (tireWidth, wheel) => M.computePressure(baseInput({ tireType: 'mtb_enduro', tireWidth, rimWidth: 30, wheel })).safeMax;
+    assert.equal(max(2.2, 'dt_e1900'), 41);
+    assert.equal(max(2.3, 'dt_e1900'), 38, '2.3" takes the safer 2.4" value');
+    assert.equal(max(2.6, 'dt_exc'), 32);
+});

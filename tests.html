@@ -215,6 +215,22 @@
 
             setValue('bikeSelect', 'bmc_ac01', 'change');
             check('BMC uses hooked rim and 32c', $('rimBadge').textContent.includes('Hooked') && $('tireWidth').value === '32');
+
+            setValue('riderWeight', '77.5');
+            setValue('bikeSelect', 'mtb_generic', 'change');
+            const enabledWidths = () => Array.from($('tireWidth').options).filter(o => !o.disabled).map(o => o.value).join(',');
+            check('MTB offers 2.2–2.6" widths only', enabledWidths() === '2.2,2.3,2.4,2.5,2.6', enabledWidths());
+            check('MTB uses the MTB rim and hides the frame size',
+                $('rimBadge').textContent.startsWith('MTB') && $('frameBadge').hidden && $('rimWidth').value === '30');
+            check('MTB trail pressure is in the 20–30 PSI range', num('frontPSI') > 20 && num('rearPSI') < 30,
+                `${$('frontPSI').textContent} / ${$('rearPSI').textContent}`);
+            setValue('wheelSelect', 'dt_e1900', 'change');
+            setValue('tireWidth', '2.6', 'change');
+            check('DT Swiss on 2.6" shows Rim Max Limit 32 PSI',
+                $('safetyLabelName').textContent === 'Rim Max Limit' && $('safetyLabelVal').textContent === 'MAX 32 PSI' && $('rimBadge').textContent === 'MTB Hooked',
+                `${$('safetyLabelName').textContent} ${$('safetyLabelVal').textContent} ${$('rimBadge').textContent}`);
+            setValue('tireType', 'cadex_race', 'change');
+            check('A road tire offers road widths again', enabledWidths() === '28,30' && $('tireWidth').value === '28', enabledWidths());
         }
 
         const STORE_SLOT = 'bike-pressure-settings-v1:test';

@@ -56,6 +56,7 @@ Values outside these ranges are highlighted and clamped to the nearest limit. An
 | Giant TCR Adv 0 Di2 2025 (default) | 7.6 kg | Giant/CADEX SLR 0 | Hookless, 22.4 mm | CADEX Race GC | 28c | Road Race, 48/52 |
 | BMC Alpenchallenge 01 THREE | 9.6 kg | DT SWISS C 1800 SPLINE 23 DB | Hooked, 22 mm | Panaracer Gravelking Slick TLC | 32c | Fitness, 46/54 |
 | TCR Advanced 2022 | 8.4 kg | DT Swiss PR 1600 32 | Hooked, 18 mm | Giant Gavia Course | 28c | Road Race, 48/52 |
+| Mountain Bike (generic 29") | 14 kg | Generic MTB rim | 30 mm, 35 PSI cap | Trail tire (standard casing) | 2.4" | Mountain Bike, 48.5/51.5 |
 
 ## What the Calculator Considers
 
@@ -117,6 +118,44 @@ At 89 kg: 28 mm 78.0, 30 mm 70.0, 32 mm 63.3, 34 mm 57.3; new pavement 74.0, wor
 Rims narrower than 19.4 mm (e.g. the 18 mm DT Swiss PR 1600) are extrapolated beyond Giant's data.
 
 The model lives in `averagePressure()` and `computePressure()` in [`js/model.js`](file:///c:/Users/puszt/Downloads/Python/_Sport/bike-pressure/js/model.js).
+
+## Mountain Bike Model
+
+Choosing an MTB tire (XC, Trail or Enduro) switches to a separate model fitted to [SRAM's tire pressure guide](https://axs.sram.com/guides/tire/pressure) (queried December 2026; MTB Trail and Cross Country ride styles, 29", standard casing, hookless). 54 points (55/78/110 kg rider, 14 kg bike, 2.2/2.4/2.6", 25/30/35 mm rim, two styles) fit within 0.21 PSI:
+
+```text
+avg = 23.78 × (system kg / 92)^0.4815 × e^(−0.3484 × (width" − 2.4)) × e^(−0.00937 × (rim mm − 30)) × style × rim × surface
+```
+
+| Factor | Value | Source |
+|---|---|---|
+| XC / Trail / Enduro | 0.857 / 1 / 0.948 | SRAM: XC ride style; Enduro = Trail with reinforced casing |
+| Hooked rim | 1.077 | SRAM: same setup on a hooked rim |
+| Smooth / mixed / wet / rough | 1 / 0.97 / 0.90 / 0.87 | Wet from SRAM; mixed and rough are the road steps scaled to MTB pressure |
+| Ride preference | road offset ÷ 61 PSI, as a share | Scaled from the road model |
+
+The front/rear split is 48.5/51.5 (SRAM gives 48.3–48.6% front). The MTB floor is 15 PSI instead of the road 30 PSI. Not modelled: 27.5" wheels (SRAM did not accept them in MTB mode), tire inserts, and Downhill.
+
+### MTB rims
+
+| Rim | Inner width | Type | Max pressure | Source |
+|---|---:|---|---:|---|
+| Generic MTB rim | 30 mm | not set | 35 PSI (conservative cap) | — |
+| Hope Fortus 23 | 23 mm | Hooked* | 55 PSI‡ | [Fortus 23 data sheet](https://www.hopetech.com/_repository/1/documents/FORTUS_23_PRO54.pdf) |
+| Hope Fortus 26 | 26 mm | Hooked* | 55 PSI‡ | [Fortus 26 data sheet](https://www.hopetech.com/_repository/1/documents/FORTUS_26_PRO54.pdf) |
+| Hope Fortus 30 / 30 SC | 30 mm | Hooked* | 55 PSI‡ | [Fortus 30 data sheet](https://www.hopetech.com/_repository/1/documents/FORTUS_30_PRO55.pdf) |
+| Hope Fortus 35 | 35 mm | Hooked* | 55 PSI‡ | [Fortus 35 data sheet](https://www.hopetech.com/_repository/1/documents/FORTUS_35_PRO54.pdf) |
+| DT Swiss E 1900 / EX 1700 (wheels) | 30 mm | Hooked | by tire width† | [Enduro wheels](https://www.dtswiss.com/en/wheels/wheels-mtb/enduro) |
+| DT Swiss EXC 1200 / EXC 1500 (wheels), EXC 330 (rim) | 30 mm | Hookless | by tire width† | [Enduro wheels](https://www.dtswiss.com/en/wheels/wheels-mtb/enduro) |
+| DT Swiss EX 511 / E 532 / EX 441 / E 593 (rims) | 30 mm | Hooked | by tire width† | [Enduro rims](https://www.dtswiss.com/en/components/rims-mtb/enduro) |
+| DT Swiss E 512 / EX 471 (rims) | 25 mm | Hooked | by tire width† | [Enduro rims](https://www.dtswiss.com/en/components/rims-mtb/enduro) |
+| DT Swiss 533D (rim) | 22 mm | Hooked | by tire width† | [Enduro rims](https://www.dtswiss.com/en/components/rims-mtb/enduro) |
+
+\* Hope does not state the rim type in text; hooked is read from the bead profile in the data sheet drawing.
+
+‡ Hope's sheets say "55 PSI / 4.1 Bar", which do not match (55 PSI is 3.8 bar, 4.1 bar is 59 PSI); the lower value, 55 PSI, is used.
+
+† DT Swiss tubeless maximum, the same for hooked and hookless: 2.2" 41 PSI (2.8 bar), 2.4" 38 PSI (2.6 bar), 2.5" 35 PSI (2.4 bar), 2.6" 32 PSI (2.2 bar). 2.3" is not listed and uses the 2.4" value. These come from the DT Swiss wheels manual V2024.05; the current manual (V2026.07) gives no figures and says to follow the tire maker's maximum, so always check the tire sidewall too.
 
 ## Safety Limits
 
@@ -317,6 +356,7 @@ const tireWidths = {
 - The model is calibrated on Giant's calculator, which covers hookless road wheels only. Hooked rims use the same curve.
 - Giant also gives a hookless **minimum** pressure (50 PSI for 28c, 70 PSI for 23/25c). The calculator does not enforce it yet; it only applies the general 30 PSI floor.
 - Width- and rim-specific tire maximums are currently stored only for Continental GP5000 S TR / AS TR; other models use a single per-model maximum.
+- MTB tires have no stored maximum; the rim limit applies. 27.5" wheels, inserts and Downhill are not modelled.
 
 ## Important Note
 
