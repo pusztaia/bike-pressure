@@ -95,9 +95,10 @@ body {
     border: 1px solid rgba(255, 122, 26, 0.3);
 }
 /* The icon is the reload button: keep its 36 px look, 44 px tap area. */
-button.brand-mark { position: relative; padding: 0; min-height: 0; }
+button.brand-mark { position: relative; padding: 0; min-height: 0; background: none; border: 0; border-radius: 8px; }
 button.brand-mark::before { content: ""; position: absolute; inset: -5px; }
-button.brand-mark:hover { background: rgba(255, 122, 26, 0.2); }
+button.brand-mark img { display: block; border-radius: 8px; }
+button.brand-mark:hover img { filter: brightness(1.25); }
 /* Bike type picker (Road / MTB), top right of the header. */
 .kind-picker { position: relative; margin-left: auto; }
 button.kind-button {
