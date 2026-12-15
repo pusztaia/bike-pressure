@@ -161,11 +161,10 @@ h1 {
 
 /* ---------- LAYOUT ---------- */
 .main-grid { display: grid; grid-template-columns: 1fr; gap: var(--gap); align-items: start; }
-/* Mobile: the answer comes first, settings below */
-.results-panel { order: -1; }
+/* Mobile: bike, settings, then the result (the sticky bar shows it while editing) */
 @media (min-width: 900px) {
     .main-grid { grid-template-columns: 400px 1fr; gap: 24px; }
-    .results-panel { order: 0; position: sticky; top: 20px; }
+    .results-panel { position: sticky; top: 20px; }
 }
 
 .panel {
