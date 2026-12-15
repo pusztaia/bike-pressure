@@ -389,7 +389,6 @@ export function openGarage(open = true) {
     document.querySelector('.main-grid').hidden = open;
     $g('bikePickerRow').hidden = open;
     $g('safetyBox').hidden = open;
-    if (open) $g('stickySummary').hidden = true;
     $g('garageButton').setAttribute('aria-pressed', String(open));
     if (open) showGarageList();
 }
@@ -625,7 +624,6 @@ export function runPressureCalculation() {
         document.getElementById(side.toLowerCase() + 'Bar').textContent = 'PSI / ' + (outside / PSI_PER_BAR).toFixed(2) + ' bar';
         document.getElementById('inflation' + side + 'PSI').textContent = garage.toFixed(1);
         document.getElementById('inflation' + side + 'Bar').textContent = 'PSI / ' + (garage / PSI_PER_BAR).toFixed(2) + ' bar';
-        document.getElementById('sticky' + side).textContent = garage.toFixed(1);
         deltas[side] = garage - outside;
     });
 
@@ -778,13 +776,6 @@ export function initApp() {
             if (el.value.includes(',')) el.value = el.value.replace(',', '.');
         });
     });
-
-    // Show the pump summary bar only while the main result is scrolled out of view.
-    const summary = document.getElementById('stickySummary');
-    const mainResult = document.querySelector('.simple-pressure-result');
-    if (summary && mainResult && 'IntersectionObserver' in window) {
-        new IntersectionObserver(([entry]) => { summary.hidden = entry.isIntersecting || !$g('garageView').hidden; }).observe(mainResult);
-    }
 
     // The rear tire menus offer the MTB tires and widths of the front menus.
     const rearTire = document.getElementById('rearTireType');

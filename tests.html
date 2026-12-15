@@ -136,8 +136,6 @@
                 $('riderWeightHint')?.textContent);
             check('Capped pressure is explained in text',
                 !$('limitNote').hidden && $('limitNote').textContent.includes('Hookless Limit (73 PSI)'), $('limitNote').textContent);
-            check('Pump summary bar matches the garage values',
-                $('stickyFront').textContent === $('inflationFrontPSI').textContent && $('stickyRear').textContent === $('inflationRearPSI').textContent);
 
             setValue('weightDistroProfile', 'manual', 'change');
             setValue('customFRatio', '50');
