@@ -200,11 +200,19 @@ test('Service worker keeps a page and its files from the same source', async t =
     const response = body => ({ ok: true, body, clone() { return this; } });
     const listeners = {};
     const pending = {};
+    const offline = new Set();
     const context = {
         self: { addEventListener: (type, fn) => { listeners[type] = fn; }, location: { origin: 'http://app' } },
-        caches: { open: async () => ({ match: async key => store.get(typeof key === 'string' ? key : key.url), put: async (url, res) => store.set(url, res) }) },
-        // Each fetch waits until the test answers it.
-        fetch: url => new Promise(resolve => { pending[url] = resolve; }),
+        caches: { open: async () => ({
+            match: async (key, options) => {
+                const url = new URL(typeof key === 'string' ? key : key.url);
+                if (options?.ignoreSearch) url.search = '';
+                return store.get(url.href);
+            },
+            put: async (url, res) => store.set(url, res)
+        }) },
+        // Each fetch waits until the test answers it; URLs in `offline` fail at once.
+        fetch: url => (offline.has(url) ? Promise.reject(new TypeError('offline')) : new Promise(resolve => { pending[url] = resolve; })),
         setTimeout: (...args) => setTimeout(...args),
         URL
     };
@@ -241,4 +249,34 @@ test('Service worker keeps a page and its files from the same source', async t =
     await flush();
     pending[CODE](response('newer code'));
     assert.equal((await code2).body, 'newer code', 'network page gets network code');
+
+    // Offline, a versioned icon link (`?v=3`) finds the stored plain file.
+    store.set('http://app/icons/icon.svg', response('icon'));
+    offline.add('http://app/icons/icon.svg?v=3');
+    const icon = request('http://app/icons/icon.svg?v=3');
+    assert.equal((await icon).body, 'icon', 'versioned URL served from the cache');
+});
+
+// Icons: every icon the page and manifest name exists, is stored for offline use,
+// and the maskable icons are their own files (CLAUDE.md rule), not the "any" ones.
+test('Icons are complete, cached offline and maskable ones are separate', () => {
+    const read = file => fs.readFileSync(new URL(file, import.meta.url));
+    const manifest = JSON.parse(read('./manifest.json'));
+    const html = read('./index.html').toString();
+    const sw = read('./sw.js').toString();
+    const linked = [...html.matchAll(/<link rel="[^"]*icon" [^>]*href="([^"?]+)/g)].map(m => m[1]);
+    const listed = manifest.icons.map(icon => icon.src.split('?')[0]);
+    for (const file of new Set([...linked, ...listed])) {
+        assert.ok(fs.existsSync(new URL('./' + file, import.meta.url)), file + ' exists');
+        assert.ok(sw.includes(`'./${file}'`), file + ' is in the service worker list');
+    }
+    assert.ok(linked.includes('icons/favicon-32.png') && linked.includes('icons/apple-touch-icon.png'));
+    const purposes = manifest.icons.map(icon => icon.purpose ?? 'any');
+    assert.ok(purposes.every(p => p === 'any' || p === 'maskable'), 'no "any maskable"');
+    for (const size of [192, 512]) {
+        const any = manifest.icons.find(i => i.sizes === `${size}x${size}` && i.purpose === 'any');
+        const mask = manifest.icons.find(i => i.sizes === `${size}x${size}` && i.purpose === 'maskable');
+        assert.ok(any && mask, size + ': any and maskable');
+        assert.notDeepEqual(read('./' + any.src.split('?')[0]), read('./' + mask.src.split('?')[0]), size + ': different files');
+    }
 });

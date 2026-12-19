@@ -278,13 +278,16 @@ bike-pressure/
 ├── index.html        # App entry point and semantic UI markup
 ├── manifest.json     # PWA manifest for iOS/Android standalone installation
 ├── sw.js             # Service Worker: network-first, cached copy when offline
-├── icons/            # App icons for iOS home screen and PWA
-│   ├── apple-touch-icon.png
-│   ├── icon-192.png
+├── icons/            # App icons; the PNGs are built from icon.svg by tools/build_icons.py
+│   ├── icon.svg              # source, rounded corners
+│   ├── favicon-32.png        # browser tab, rounded
+│   ├── icon-192.png          # "any", rounded on transparent
 │   ├── icon-512.png
-│   ├── icon-maskable-192.png
+│   ├── icon-maskable-192.png # "maskable", full square
 │   ├── icon-maskable-512.png
-│   └── icon.svg
+│   └── apple-touch-icon.png  # iOS home screen, 180 px full square
+├── tools/
+│   └── build_icons.py  # Renders the PNG icons with headless Chrome/Edge (needs Pillow)
 ├── css/
 │   └── style.css     # Dark mobile-first interface, typography, and iOS safe areas
 ├── js/
@@ -296,6 +299,10 @@ bike-pressure/
 ├── package.json      # NPM scripts and project metadata
 └── README.md         # Project documentation and customization notes
 ```
+
+### Changing the icon
+
+Edit `icons/icon.svg`, then run `python tools/build_icons.py`. Afterwards raise the `?v=` number on the icon links in `index.html` and `manifest.json`, or Safari keeps showing the old icon.
 
 ## iPhone App Installation (PWA)
 

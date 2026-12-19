@@ -19,6 +19,7 @@ const STATIC_ASSETS = [
     './js/app.js',
     './manifest.json',
     './icons/apple-touch-icon.png',
+    './icons/favicon-32.png',
     './icons/icon-192.png',
     './icons/icon-512.png',
     './icons/icon-maskable-192.png',
@@ -45,7 +46,8 @@ self.addEventListener('activate', event => {
 
 async function cachedResponse(request) {
     const cache = await caches.open(CACHE_NAME);
-    const match = await cache.match(request);
+    // ignoreSearch: `icon.png?v=3` and `index.html?store=…` find the stored file (only plain URLs are stored).
+    const match = await cache.match(request, { ignoreSearch: true });
     if (match) return match;
     // Offline navigation to any URL of the app falls back to the app shell.
     return request.mode === 'navigate' ? cache.match('./index.html') : undefined;
