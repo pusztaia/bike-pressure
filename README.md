@@ -282,6 +282,8 @@ bike-pressure/
 │   ├── apple-touch-icon.png
 │   ├── icon-192.png
 │   ├── icon-512.png
+│   ├── icon-maskable-192.png
+│   ├── icon-maskable-512.png
 │   └── icon.svg
 ├── css/
 │   └── style.css     # Dark mobile-first interface, typography, and iOS safe areas
