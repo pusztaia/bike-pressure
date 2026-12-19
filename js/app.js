@@ -460,6 +460,8 @@ function pickBike(id) {
 }
 
 function showGarageList() {
+    // Another window may have saved or deleted bikes since this one loaded.
+    myBikes = loadMyBikes(myBikes);
     $g('garageEditor').hidden = true;
     $g('garageList').hidden = false;
     const list = $g('garageBikes');
@@ -483,8 +485,11 @@ function showGarageList() {
 
 // Opens the editor for a saved bike, or for a new one copied from a bike.
 export function editGarageBike(id, templateKey) {
-    garageEditId = id;
+    myBikes = loadMyBikes(myBikes);
     const source = id ? myBikes[id] : (bikes[templateKey] ?? myBikes[templateKey]);
+    // Deleted in another window: editing it would bring it back.
+    if (!source) return showGarageList();
+    garageEditId = id;
     const kind = isMtbTire(source.defaultTire) ? 'mtb' : 'road';
     $g('gName').value = id ? source.name : `My ${source.name}`;
     setHint($g('gName'), '');
@@ -540,6 +545,8 @@ export function saveGarageBike() {
     }
     // Names pick the bike in "Save as bike", so two bikes must not share one.
     myBikes = loadMyBikes(myBikes);
+    // Deleted in another window while open here: saving must not bring it back.
+    if (garageEditId && !(garageEditId in myBikes)) return showGarageList();
     if (Object.entries(myBikes).some(([key, bike]) => key !== garageEditId && bike.name === name)) {
         setHint($g('gName'), 'Name already used by another bike');
         $g('gName').focus();

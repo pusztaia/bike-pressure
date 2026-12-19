@@ -428,6 +428,21 @@
                 garageBikes().length === before + 1 && Object.fromEntries(garageBikes())[trailId]?.name === 'Road Bike'
                 && !Object.fromEntries(garageBikes())[trailId].defaultRearTire);
 
+            // Deleted in another window while the editor is open here: saving must not bring it back.
+            openBike(trailId);
+            const savedBikes = localStorage.getItem(BIKES_SLOT);
+            const remaining = Object.fromEntries(garageBikes());
+            delete remaining[trailId];
+            localStorage.setItem(BIKES_SLOT, JSON.stringify(remaining));
+            click('gSave');
+            check('A bike deleted in another window does not come back on save',
+                !Object.fromEntries(garageBikes())[trailId] && !doc.getElementById('garageList').hidden
+                && !doc.querySelector(`#garageBikes button[data-id="${trailId}"]`));
+            // Put it back for the delete check below; reopening the Garage reads storage again.
+            localStorage.setItem(BIKES_SLOT, savedBikes);
+            click('garageDone');
+            click('garageButton');
+
             openBike(trailId);
             click('gDelete');
             check('Garage deletes the bike', garageBikes().length === before && listed() === before && !Object.fromEntries(garageBikes())[trailId]);
