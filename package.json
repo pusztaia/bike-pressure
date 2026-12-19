@@ -1,6 +1,6 @@
 {
   "name": "bike-pressure",
-  "version": "1.6.6",
+  "version": "1.6.7",
   "description": "Bicycle tire pressure calculator with temperature correction",
   "type": "module",
   "scripts": {
