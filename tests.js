@@ -285,3 +285,9 @@ test('Icons are complete, cached offline and maskable ones are separate', () => 
         assert.notDeepEqual(read('./' + any.src.split('?')[0]), read('./' + mask.src.split('?')[0]), size + ': different files');
     }
 });
+
+test('The version in the header matches package.json', () => {
+    const { version } = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+    const shown = fs.readFileSync('index.html', 'utf8').match(/class="brand-version">v([^<]*)</)?.[1];
+    assert.equal(shown, version, 'raise the header version in index.html with each release');
+});
