@@ -208,6 +208,8 @@ function renderMyBikes() {
         select.prepend(group);
     }
     if (current in bikes || current in myBikes) select.value = current;
+    // The new options must follow the type in use too (the selected bike is always of that type).
+    showKind(select, bikeKindOf(select.value), key => bikeKindOf(key) === 'mtb');
     document.getElementById('deleteBikeButton').hidden = !(select.value in myBikes);
 }
 

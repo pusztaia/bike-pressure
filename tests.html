@@ -401,6 +401,11 @@
             check('Garage saves the bike with its own rear tire',
                 trail?.weight === 15.5 && trail.defaultRearTire === 'maxxis_assegai_exo' && trail.defaultRearTireWidth === 2.5
                 && listed() === before + 1 && !!doc.querySelector(`#bikeSelect option[value="${trailId}"]`));
+            // Saved while the calculator shows Road: the new MTB bike must stay out of the Road list.
+            const trailOption = doc.querySelector(`#bikeSelect option[value="${trailId}"]`);
+            check('A new MTB bike is not offered while Road is in use',
+                doc.getElementById('kindLabel').textContent === 'Road' && trailOption?.disabled && trailOption.hidden,
+                `${doc.getElementById('kindLabel').textContent} disabled=${trailOption?.disabled}`);
 
             // A second copy may not take a name another bike has.
             change(win, 'gTemplate', 'giant_trance_x29', 'change');
