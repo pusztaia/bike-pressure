@@ -257,7 +257,8 @@ test('Service worker keeps a page and its files from the same source', async t =
     assert.equal((await icon).body, 'icon', 'versioned URL served from the cache');
 });
 
-// Icons: every icon the page and manifest name exists, is stored for offline use,
+// Icons and offline list: every icon the page and manifest name exists, every file the
+// service worker stores exists, icons are stored for offline use,
 // and the maskable icons are their own files (CLAUDE.md rule), not the "any" ones.
 test('Icons are complete, cached offline and maskable ones are separate', () => {
     const read = file => fs.readFileSync(new URL(file, import.meta.url));
@@ -271,6 +272,10 @@ test('Icons are complete, cached offline and maskable ones are separate', () => 
         assert.ok(sw.includes(`'./${file}'`), file + ' is in the service worker list');
     }
     assert.ok(linked.includes('icons/favicon-32.png') && linked.includes('icons/apple-touch-icon.png'));
+    // The service worker stores its list all at once: one missing file fails the whole offline install.
+    const assets = [...sw.match(/STATIC_ASSETS = \[([^\]]*)\]/)[1].matchAll(/'\.\/([^']*)'/g)].map(m => m[1]);
+    assert.ok(assets.length > 5, 'STATIC_ASSETS found');
+    for (const file of assets.filter(Boolean)) assert.ok(fs.existsSync(new URL('./' + file, import.meta.url)), file + ' in STATIC_ASSETS exists');
     const purposes = manifest.icons.map(icon => icon.purpose ?? 'any');
     assert.ok(purposes.every(p => p === 'any' || p === 'maskable'), 'no "any maskable"');
     for (const size of [192, 512]) {
