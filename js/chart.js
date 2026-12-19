@@ -64,10 +64,11 @@ export function drawChart() {
     const tStep = small ? 20 : 10;
     for (let t = tMin; t <= tMax; t += tStep) {
         svg.append(svgEl('line', { class: 'chart-grid', x1: x(t), x2: x(t), y1: pad.top, y2: height - pad.bottom }));
-        svg.append(svgEl('text', { class: 'chart-tick', x: x(t), y: height - pad.bottom + 13, 'text-anchor': 'middle' }, t));
+        // The first label starts at the axis, so it does not run into the lowest pressure label.
+        svg.append(svgEl('text', { class: 'chart-tick', x: x(t), y: height - pad.bottom + 13, 'text-anchor': t === tMin ? 'start' : 'middle' }, t));
     }
     svg.append(svgEl('text', { class: 'chart-title', x: (pad.left + width - pad.right) / 2, y: height - 4, 'text-anchor': 'middle' }, 'Outside temperature (°C)'));
-    svg.append(svgEl('text', { class: 'chart-title', transform: `translate(11 ${(pad.top + height - pad.bottom) / 2}) rotate(-90)`, 'text-anchor': 'middle' }, 'Expected outside pressure (PSI)'));
+    svg.append(svgEl('text', { class: 'chart-title', transform: `translate(11 ${(pad.top + height - pad.bottom) / 2}) rotate(-90)`, 'text-anchor': 'middle' }, 'Outside pressure (PSI)'));
 
     if (outsideTemp >= tMin && outsideTemp <= tMax) {
         svg.append(svgEl('line', { class: 'chart-now', x1: x(outsideTemp), x2: x(outsideTemp), y1: pad.top, y2: height - pad.bottom }));

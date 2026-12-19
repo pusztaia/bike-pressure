@@ -435,7 +435,6 @@ button:active { transform: scale(0.98); }
 
 /* ---------- RESPONSIVE ---------- */
 @media (max-width: 400px) {
-    .field-row { grid-template-columns: 1fr; gap: 0; }
     .stat-value { font-size: 19px; }
     .chart-wrapper { height: 190px; }
 }
