@@ -15,8 +15,6 @@ import sys
 import tempfile
 from pathlib import Path
 
-from PIL import Image
-
 ICONS = Path(__file__).resolve().parent.parent / 'icons'
 # name: (size, full square)
 OUTPUTS = {
@@ -56,6 +54,7 @@ def render(browser, svg, size, out, tmp):
 
 
 def main():
+    from PIL import Image  # here, not at the top, so run_tests.py can use find_browser without Pillow
     browser = find_browser()
     rounded = (ICONS / 'icon.svg').read_text(encoding='utf-8')
     # The background rect is the only element with rx; without it the icon fills the square.

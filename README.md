@@ -287,7 +287,8 @@ bike-pressure/
 │   ├── icon-maskable-512.png
 │   └── apple-touch-icon.png  # iOS home screen, 180 px full square
 ├── tools/
-│   └── build_icons.py  # Renders the PNG icons with headless Chrome/Edge (needs Pillow)
+│   ├── build_icons.py  # Renders the PNG icons with headless Chrome/Edge (needs Pillow)
+│   └── run_tests.py    # Runs all tests and prints only a summary and the failures
 ├── css/
 │   └── style.css     # Dark mobile-first interface, typography, and iOS safe areas
 ├── js/
@@ -318,6 +319,14 @@ The app will appear on your home screen with its own icon, launches full screen 
 
 ## Tests
 
+Run everything at once (unit tests, then the browser tests in headless Chrome or Edge over a local server). It prints one line per suite plus any failed checks, and exits with 1 on a failure:
+
+```sh
+python tools/run_tests.py
+# unit: PASS 15/15
+# browser: PASS 76/76
+```
+
 ### CLI Tests (Node.js)
 
 Run the fast zero-dependency test suite directly:
@@ -339,11 +348,7 @@ python -m http.server
 # open http://localhost:8000/tests.html
 ```
 
-Or run headless in Microsoft Edge or Google Chrome:
-
-```sh
-msedge --headless=new --virtual-time-budget=10000 --dump-dom http://localhost:8000/tests.html
-```
+`python tools/run_tests.py` runs the same page headless.
 
 ## Customization
 

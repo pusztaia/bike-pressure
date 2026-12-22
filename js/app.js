@@ -245,7 +245,8 @@ function storeBike(id, bike) {
     renderMyBikes();
 }
 
-const newBikeId = () => 'my_' + Date.now().toString(36);
+// The random part keeps two saves in the same millisecond apart.
+const newBikeId = () => 'my_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 function toggleSaveBike(open = document.getElementById('saveBikeRow').hidden) {
     const row = document.getElementById('saveBikeRow');
