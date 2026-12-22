@@ -441,6 +441,13 @@ button:active { transform: scale(0.98); }
 @media (min-width: 900px) {
     .chart-wrapper { height: 260px; }
 }
+/* Landscape phones (375-440 px high): give the bike sheet and the content more of the screen. */
+@media (max-height: 500px) {
+    .sheet { max-height: calc(100dvh - 24px); padding: 14px 18px 12px; }
+    .sheet-head { padding-bottom: 8px; margin-bottom: 8px; }
+    h1 { font-size: 28px; margin-bottom: 10px; }
+    .brand { margin-bottom: 8px; }
+}
 
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
