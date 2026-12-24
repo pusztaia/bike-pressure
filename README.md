@@ -290,7 +290,7 @@ bike-pressure/
 │   ├── build_icons.py  # Renders the PNG icons with headless Chrome/Edge (needs Pillow)
 │   └── run_tests.py    # Runs all tests and prints only a summary and the failures
 ├── css/
-│   └── style.css     # Dark mobile-first interface, typography, and iOS safe areas
+│   └── style.css     # Mobile-first interface: dark, light in the browser on request, iOS safe areas
 ├── js/
 │   ├── model.js      # Pure pressure model data and calculation logic
 │   ├── chart.js      # Interactive SVG temperature/pressure chart

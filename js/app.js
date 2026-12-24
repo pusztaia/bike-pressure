@@ -384,6 +384,44 @@ export function updateTireWidths(tireId = 'tireType', widthId = 'tireWidth') {
     }
 }
 
+// A few-choice select shown as a row of buttons (radio inputs). The select stays hidden and keeps
+// the value, so all code and tests still read and set the select. Option text "28c (Recommended)"
+// becomes "28c" with "Recommended" as a small second line.
+function segmented(select, wide = false) {
+    const group = document.createElement('div');
+    group.className = wide ? 'segmented wide' : 'segmented';
+    group.setAttribute('role', 'radiogroup');
+    const label = document.querySelector(`label[for="${select.id}"]`);
+    if (label) {
+        label.id ||= select.id + 'Label';
+        group.setAttribute('aria-labelledby', label.id);
+    }
+    const sync = () => group.querySelectorAll('input').forEach(input => { input.checked = input.value === select.value; });
+    const render = () => {
+        group.replaceChildren(...Array.from(select.options).filter(o => !o.hidden).map(option => {
+            const [, main, note] = option.textContent.match(/^(.*?)(?: \((.*)\))?$/);
+            const item = document.createElement('label');
+            item.append(Object.assign(document.createElement('input'), { type: 'radio', name: select.id + 'Choice', value: option.value, disabled: option.disabled }),
+                Object.assign(document.createElement('span'), { textContent: main }));
+            if (note) item.append(Object.assign(document.createElement('small'), { textContent: note }));
+            return item;
+        }));
+        sync();
+    };
+    group.addEventListener('change', event => {
+        select.value = event.target.value;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    // The code hides options and sets .value directly; follow both without rebuilding on every value change.
+    new MutationObserver(render).observe(select, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'disabled'] });
+    const { get, set } = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+    Object.defineProperty(select, 'value', { get() { return get.call(this); }, set(value) { set.call(this, value); sync(); } });
+    select.addEventListener('change', sync);
+    select.classList.add('segmented-source');
+    select.after(group);
+    render();
+}
+
 // ---------- Garage: build, edit, copy and delete own bikes ----------
 let garageEditId = null;
 
@@ -587,9 +625,8 @@ export function updateWheel() {
     if (wData.mtb) {
         badge.textContent = { hookless: 'MTB Hookless', hooked: 'MTB Hooked' }[wData.type] ?? 'MTB Rim';
         badge.className = 'badge safe-tech';
-        document.getElementById('safetyLabelVal').style.color = "var(--ok)";
         box.className = "warning-box safe-mode";
-        header.textContent = 'MTB Tubeless Protocols';
+        header.textContent = 'MTB tubeless protocols';
         const rimMax = wData.limitByWidth
             ? `${Object.entries(wData.limitByWidth).map(([w, psi]) => `${w}": ${psi}`).join(', ')} PSI by tire width (tubeless)`
             : `${wData.limit} PSI (${(wData.limit / PSI_PER_BAR).toFixed(1)} bar)`;
@@ -597,22 +634,21 @@ export function updateWheel() {
     } else if (wData.type === 'hookless') {
         badge.textContent = 'Hookless';
         badge.className = 'badge danger-tech';
-        document.getElementById('safetyLabelVal').style.color = "var(--danger)";
         box.className = "warning-box";
-        header.textContent = 'Safety Protocols (Strict)';
+        header.textContent = 'Safety protocols (strict)';
         list.innerHTML = `<li><strong>ETRTO:</strong> Never exceed ${wData.limit} PSI (${(wData.limit / PSI_PER_BAR).toFixed(1)} bar) on hookless rims.</li><li><strong>Check:</strong> Ensure tire is "Hookless Certified".</li>`;
     } else {
         badge.textContent = 'Hooked Rim';
         badge.className = 'badge safe-tech';
-        document.getElementById('safetyLabelVal').style.color = "var(--ok)";
         box.className = "warning-box safe-mode";
-        header.textContent = 'Tubeless Protocols';
+        header.textContent = 'Tubeless protocols';
         list.innerHTML = `<li><strong>Hooked Rim:</strong> ${HOOKLESS_MAX_PSI} PSI hookless limit does NOT apply here.</li><li><strong>Tubeless:</strong> Lower pressure is still recommended.</li>`;
     }
     updateWeightDistro();
 }
 
 let calcFrame = null;
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 export function calculatePressure() {
     if (calcFrame) cancelAnimationFrame(calcFrame);
     calcFrame = requestAnimationFrame(runPressureCalculation);
@@ -632,7 +668,11 @@ export function runPressureCalculation() {
         outsideElem.textContent = outside.toFixed(1);
         outsideElem.classList.toggle('limit-warning', wheel.hitLimit);
         document.getElementById(side.toLowerCase() + 'Bar').textContent = 'PSI / ' + (outside / PSI_PER_BAR).toFixed(2) + ' bar';
-        document.getElementById('inflation' + side + 'PSI').textContent = garage.toFixed(1);
+        const pump = document.getElementById('inflation' + side + 'PSI');
+        if (pump.textContent !== garage.toFixed(1)) {
+            pump.textContent = garage.toFixed(1);
+            if (!reduceMotion.matches) pump.animate?.([{ opacity: 0.35, transform: 'translateY(3px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'ease-out' });
+        }
         document.getElementById('inflation' + side + 'Bar').textContent = 'PSI / ' + (garage / PSI_PER_BAR).toFixed(2) + ' bar';
         deltas[side] = garage - outside;
     });
@@ -645,11 +685,13 @@ export function runPressureCalculation() {
     const split = front.safeMax !== rear.safeMax;
     const wheelData = wheelsets[input.wheel];
     if (wheelData) {
-        const limitName = split ? 'Front / Rear Limit'
-            : result.safeMax < result.rimMax ? 'Tire Max Limit'
-            : wheelData.type === 'hookless' && !wheelData.mtb ? 'Hookless Limit' : 'Rim Max Limit';
-        document.getElementById('safetyLabelVal').textContent = split ? `F ${front.safeMax} / R ${rear.safeMax} PSI` : `MAX ${result.safeMax} PSI`;
-        document.getElementById('safetyLabelName').textContent = limitName;
+        const limitName = split ? 'front / rear limit'
+            : result.safeMax < result.rimMax ? 'tire max limit'
+            : wheelData.type === 'hookless' && !wheelData.mtb ? 'hookless limit' : 'rim max limit';
+        // The limit's name and value, shown under "Of max pressure".
+        document.getElementById('utilizationLimit').textContent = split
+            ? `Front ${front.safeMax} / rear ${rear.safeMax} PSI limits`
+            : `${limitName[0].toUpperCase() + limitName.slice(1)}: ${result.safeMax} PSI`;
 
         const note = document.getElementById('limitNote');
         const capped = front.hitLimit || rear.hitLimit;
@@ -663,7 +705,6 @@ export function runPressureCalculation() {
     // Each wheel against its own limit.
     const util = Math.round(Math.max(front.outside / front.safeMax, rear.outside / rear.safeMax) * 100);
     document.getElementById('utilization').textContent = util + '%';
-    document.getElementById('utilizationLimit').textContent = split ? `${front.safeMax} / ${rear.safeMax} PSI limits` : `${result.safeMax} PSI limit`;
     const meter = document.querySelector('.meter-fill');
     if (meter) {
         meter.style.setProperty('--util', util);
@@ -802,6 +843,8 @@ export function initApp() {
         $g(to).innerHTML = $g(from).innerHTML;
     });
     Object.entries(bikes).forEach(([key, bike]) => $g('gTemplate').append(new Option(bike.name, key)));
+    ['tireWidth', 'rearTireWidth', 'gTireWidth', 'gRearWidth'].forEach(id => segmented($g(id)));
+    ['weightDistroProfile', 'gDistro'].forEach(id => segmented($g(id), true));
     $g('garageButton').addEventListener('click', () => openGarage($g('garageView').hidden));
     $g('garageDone').addEventListener('click', () => {
         openGarage(false);

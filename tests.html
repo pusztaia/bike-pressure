@@ -96,7 +96,7 @@
             check('Default total load 88.3 kg', $('totalWeight').textContent === '88.3 kg');
             check('Chart draws two lines', doc.querySelectorAll('#pressureChart polyline').length === 2);
             check('Chart marks the 73 PSI limit', doc.querySelector('#pressureChart .chart-limit-label')?.textContent === 'Max 73');
-            check('Max pressure share names the limit', $('utilizationLimit').textContent === '73 PSI limit', $('utilizationLimit').textContent);
+            check('Max pressure share names the limit', $('utilizationLimit').textContent === 'Hookless limit: 73 PSI', $('utilizationLimit').textContent);
             const chartBox = $('pressureChart').getBoundingClientRect();
             $('pressureChart').dispatchEvent(new win.PointerEvent('pointermove', { clientX: chartBox.right - 5, clientY: chartBox.top + 20 }));
             check('Chart tooltip shows values at the pointer', !$('chartTooltip').hidden && $('chartTooltip').textContent.includes('40 °C'), $('chartTooltip').textContent);
@@ -117,11 +117,10 @@
             setValue('tireType', 'conti_gp5000str', 'change');
             setValue('tireWidth', '30', 'change');
             check('GP5000 30c on hookless shows Tire Max Limit 65 PSI',
-                $('safetyLabelName').textContent === 'Tire Max Limit' && $('safetyLabelVal').textContent === 'MAX 65 PSI',
-                `${$('safetyLabelName').textContent} ${$('safetyLabelVal').textContent}`);
+                $('utilizationLimit').textContent === 'Tire max limit: 65 PSI', $('utilizationLimit').textContent);
             setValue('tireType', 'cadex_race', 'change');
             check('CADEX on hookless shows Hookless Limit 73 PSI',
-                $('safetyLabelName').textContent === 'Hookless Limit' && $('safetyLabelVal').textContent === 'MAX 73 PSI');
+                $('utilizationLimit').textContent === 'Hookless limit: 73 PSI', $('utilizationLimit').textContent);
             setValue('tireWidth', '28', 'change');
 
             setValue('ambientTemp', '0');
@@ -135,7 +134,7 @@
                 $('riderWeightHint')?.textContent === 'Max 150 — using 150' && $('riderWeight').getAttribute('aria-invalid') === 'true',
                 $('riderWeightHint')?.textContent);
             check('Capped pressure is explained in text',
-                !$('limitNote').hidden && $('limitNote').textContent.includes('Hookless Limit (73 PSI)'), $('limitNote').textContent);
+                !$('limitNote').hidden && $('limitNote').textContent.includes('hookless limit (73 PSI)'), $('limitNote').textContent);
 
             setValue('weightDistroProfile', 'manual', 'change');
             setValue('customFRatio', '50');
@@ -218,17 +217,16 @@
             const setValues = values => Object.entries(values).forEach(([id, v]) => setValue(id, v));
             setValues({ riderWeight: '120', bikeWeight: '16', gearWeight: '10', customFRatio: '40', ridePreference: '1' });
             check('Mixed limits: both shown, meter uses each wheel\'s own limit, no false over-limit',
-                $('safetyLabelVal').textContent === 'F 40 / R 55 PSI' && $('safetyLabelName').textContent === 'Front / Rear Limit'
-                && num('rearPSI') > 40 && parseInt($('utilization').textContent) < 100 && $('utilizationLimit').textContent === '40 / 55 PSI limits'
+                num('rearPSI') > 40 && parseInt($('utilization').textContent) < 100 && $('utilizationLimit').textContent === 'Front 40 / rear 55 PSI limits'
                 && Array.from(doc.querySelectorAll('.chart-limit-label')).map(t => t.textContent).join() === 'Front max 40,Rear max 55',
-                `${$('safetyLabelVal').textContent} ${$('utilization').textContent} ${num('rearPSI')}`);
+                `${$('utilizationLimit').textContent} ${$('utilization').textContent} ${num('rearPSI')}`);
             setValues({ riderWeight: '77.5', bikeWeight: '14', gearWeight: '2.6', customFRatio: '47.5', ridePreference: '0' });
             setValue('weightDistroProfile', 'mtb', 'change');
             setValue('bikeSelect', 'giant_trance_x29', 'change');
             check('Trance X uses Hope Fortus 30 SC and DHF 2.5" EXO+; the 50 PSI tire max is under the 55 PSI rim',
                 $('wheelSelect').value === 'hope_fortus30' && $('tireType').value === 'maxxis_dhf_tough' && $('tireWidth').value === '2.5'
-                && $('rimWidth').value === '30' && $('safetyLabelName').textContent === 'Tire Max Limit',
-                $('safetyLabelName').textContent);
+                && $('rimWidth').value === '30' && $('utilizationLimit').textContent === 'Tire max limit: 50 PSI',
+                $('utilizationLimit').textContent);
 
             setValue('riderWeight', '77.5');
             setValue('bikeSelect', 'mtb_generic', 'change');
@@ -245,10 +243,17 @@
             setValue('wheelSelect', 'dt_e1900', 'change');
             setValue('tireWidth', '2.6', 'change');
             check('DT Swiss on 2.6" shows Rim Max Limit 32 PSI',
-                $('safetyLabelName').textContent === 'Rim Max Limit' && $('safetyLabelVal').textContent === 'MAX 32 PSI' && $('rimBadge').textContent === 'MTB Hooked',
-                `${$('safetyLabelName').textContent} ${$('safetyLabelVal').textContent} ${$('rimBadge').textContent}`);
+                $('utilizationLimit').textContent === 'Rim max limit: 32 PSI' && $('rimBadge').textContent === 'MTB Hooked',
+                `${$('utilizationLimit').textContent} ${$('rimBadge').textContent}`);
             setValue('tireType', 'cadex_race', 'change');
             check('A road tire offers road widths again', enabledWidths() === '28,30' && $('tireWidth').value === '28', enabledWidths());
+            // The width buttons follow the select, and a tap on one sets the select.
+            const widthButtons = () => Array.from(doc.querySelectorAll('input[name="tireWidthChoice"]'));
+            const shownWidths = () => widthButtons().filter(i => !i.disabled).map(i => i.value).join(',');
+            check('Width buttons show the allowed widths and the chosen one', shownWidths() === '28,30' && widthButtons().find(i => i.checked)?.value === '28', shownWidths());
+            widthButtons().find(i => i.value === '30').click();
+            check('Tapping a width button sets the width', $('tireWidth').value === '30' && widthButtons().find(i => i.checked)?.value === '30', $('tireWidth').value);
+            setValue('tireWidth', '28', 'change');
         }
 
         const STORE_SLOT = 'bike-pressure-settings-v1:test';
