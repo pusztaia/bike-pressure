@@ -145,12 +145,15 @@ button.kind-button:hover { background: var(--surface-3); }
 #garageButton[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
 
 /* ---------- GARAGE ---------- */
-.garage { max-width: 640px; margin: 0 auto var(--gap); }
+.garage { margin: 0 auto var(--gap); }
+/* The bike cards use the full width; the forms stay at a readable width. */
+#garageEditor, .garage-new, #garageDone { max-width: 640px; }
 .garage[hidden], .garage [hidden], .main-grid[hidden], .warning-box[hidden] { display: none; }
 .garage h2 { font-size: inherit; font-weight: inherit; outline: none; }
-.garage-bikes { list-style: none; display: grid; gap: 10px; margin-bottom: 14px; }
+.garage-bikes { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; margin-bottom: 18px; }
+.garage-bikes li { display: flex; }
 .garage-bikes button {
-    display: grid; gap: 2px; text-align: left; background: var(--surface-2); color: var(--text);
+    display: grid; align-content: start; text-align: left; background: var(--surface-2); color: var(--text);
     border: 1px solid var(--border-strong); min-height: 56px;
 }
 .garage-bikes button:hover { background: var(--surface-3); border-color: var(--border-hover); }
