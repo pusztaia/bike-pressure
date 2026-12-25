@@ -148,13 +148,18 @@ button.kind-button:hover { background: var(--surface-3); }
 .garage { max-width: 640px; margin: 0 auto var(--gap); }
 .garage[hidden], .garage [hidden], .main-grid[hidden], .warning-box[hidden] { display: none; }
 .garage h2 { font-size: inherit; font-weight: inherit; outline: none; }
-.garage-bikes { list-style: none; display: grid; gap: 8px; margin-bottom: 14px; }
+.garage-bikes { list-style: none; display: grid; gap: 10px; margin-bottom: 14px; }
 .garage-bikes button {
     display: grid; gap: 2px; text-align: left; background: var(--surface-2); color: var(--text);
     border: 1px solid var(--border-strong); min-height: 56px;
 }
-.garage-bikes button:hover { background: var(--surface-3); border-color: var(--accent); }
-.garage-bikes small { font-size: 12px; font-weight: 500; color: var(--text-muted); }
+.garage-bikes button:hover { background: var(--surface-3); border-color: var(--border-hover); }
+.garage-bikes button { gap: 10px; padding: 14px 16px; border-radius: var(--radius-md); font-weight: 500; }
+.garage-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.garage-card-name { font-size: 16px; font-weight: 700; }
+.garage-card-kind { flex: none; padding: 3px 10px; border-radius: 999px; background: var(--surface-3); color: var(--text-muted); font-size: 12px; font-weight: 600; }
+.garage-card-details { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 13px; line-height: 1.4; }
+.garage-card-label { color: var(--text-muted); }
 .garage-empty { color: var(--text-muted); font-size: 14px; margin-bottom: 14px; }
 .garage-new button, .garage .btn-group { margin-bottom: 14px; }
 .garage-delete { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, transparent); }

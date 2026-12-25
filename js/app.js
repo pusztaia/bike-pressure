@@ -435,16 +435,32 @@ export function openGarage(open = true) {
 }
 
 // One line about a bike: weight and tires, e.g. "14 kg · Minion DHF EXO 2.5" / Dissector EXO 2.4"".
+const optionText = (selectId, key) => Array.from($g(selectId).options).find(o => o.value === key)?.textContent ?? key;
+// Some tire names already carry the width, e.g. "Gravelking Slick TLC (32c)".
+function tireLabel(key, w) {
+    const name = optionText('tireType', key);
+    const size = w < 10 ? `${w}"` : `${w}c`;
+    return name.includes(size) ? name : `${name} ${size}`;
+}
+
 function bikeSummary(bike) {
-    const tireName = key => Array.from($g('tireType').options).find(o => o.value === key)?.textContent ?? key;
-    // Some tire names already carry the width, e.g. "Gravelking Slick TLC (32c)".
-    const tire = (key, w) => {
-        const name = tireName(key);
-        const size = w < 10 ? `${w}"` : `${w}c`;
-        return name.includes(size) ? name : `${name} ${size}`;
-    };
-    const rear = bike.defaultRearTire ? ` / ${tire(bike.defaultRearTire, bike.defaultRearTireWidth)}` : '';
-    return `${bike.weight} kg · ${tire(bike.defaultTire, bike.defaultTireWidth)}${rear}`;
+    const rear = bike.defaultRearTire ? ` / ${tireLabel(bike.defaultRearTire, bike.defaultRearTireWidth)}` : '';
+    return `${bike.weight} kg · ${tireLabel(bike.defaultTire, bike.defaultTireWidth)}${rear}`;
+}
+
+// The setup of a saved bike as label/value rows for its Garage card.
+function bikeDetails(bike) {
+    const split = bike.distroProfile === 'manual'
+        ? `Manual (${bike.customFRatio || 47.5}% front)`
+        : optionText('weightDistroProfile', bike.distroProfile);
+    return [
+        ['Weight', `${bike.weight} kg`],
+        ['Wheelset', optionText('wheelSelect', bike.defaultWheel)],
+        ['Rim width', `${bike.rimWidth || wheelsets[bike.defaultWheel]?.w} mm`],
+        [bike.defaultRearTire ? 'Front tire' : 'Tire', tireLabel(bike.defaultTire, bike.defaultTireWidth)],
+        ...(bike.defaultRearTire ? [['Rear tire', tireLabel(bike.defaultRearTire, bike.defaultRearTireWidth)]] : []),
+        ['Weight split', split]
+    ];
 }
 
 // ---------- Bike picker: the bike menu as a sheet of cards ----------
@@ -509,11 +525,17 @@ function showGarageList() {
         const button = document.createElement('button');
         button.type = 'button';
         button.dataset.id = id;
-        const name = document.createElement('span');
-        name.textContent = bike.name;
-        const info = document.createElement('small');
-        info.textContent = bikeSummary(bike);
-        button.append(name, info);
+        // A card: name and type on top, then the setup (the whole card opens the editor).
+        const head = document.createElement('span');
+        head.className = 'garage-card-head';
+        head.append(Object.assign(document.createElement('span'), { className: 'garage-card-name', textContent: bike.name }),
+            Object.assign(document.createElement('span'), { className: 'garage-card-kind', textContent: isMtbTire(bike.defaultTire) ? 'MTB' : 'Road' }));
+        const details = document.createElement('span');
+        details.className = 'garage-card-details';
+        bikeDetails(bike).forEach(([label, value]) => details.append(
+            Object.assign(document.createElement('span'), { className: 'garage-card-label', textContent: label }),
+            Object.assign(document.createElement('span'), { textContent: value })));
+        button.append(head, details);
         const item = document.createElement('li');
         item.append(button);
         list.append(item);

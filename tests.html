@@ -406,6 +406,9 @@
             check('Garage saves the bike with its own rear tire',
                 trail?.weight === 15.5 && trail.defaultRearTire === 'maxxis_assegai_exo' && trail.defaultRearTireWidth === 2.5
                 && listed() === before + 1 && !!doc.querySelector(`#bikeSelect option[value="${trailId}"]`));
+            const trailCard = doc.querySelector(`#garageBikes button[data-id="${trailId}"]`)?.textContent ?? '';
+            check('The Garage card shows the bike\'s setup',
+                ['MTB', 'Weight15.5 kg', 'WheelsetHope Fortus 30', 'Front tireMinion DHF EXO+', 'Rear tireAssegai EXO 2.5"', 'Weight split'].every(part => trailCard.includes(part)), trailCard);
             // Saved while the calculator shows Road: the new MTB bike must stay out of the Road list.
             const trailOption = doc.querySelector(`#bikeSelect option[value="${trailId}"]`);
             check('A new MTB bike is not offered while Road is in use',
