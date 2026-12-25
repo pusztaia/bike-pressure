@@ -147,7 +147,7 @@ button.kind-button:hover { background: var(--surface-3); }
 /* ---------- GARAGE ---------- */
 .garage { margin: 0 auto var(--gap); }
 /* The bike cards use the full width; the forms stay at a readable width. */
-#garageEditor, .garage-new, #garageDone { max-width: 640px; }
+#garageEditor, #garageDone { max-width: 640px; }
 .garage[hidden], .garage [hidden], .main-grid[hidden], .warning-box[hidden] { display: none; }
 .garage h2 { font-size: inherit; font-weight: inherit; outline: none; }
 .garage-bikes { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; margin-bottom: 18px; }
@@ -163,8 +163,9 @@ button.kind-button:hover { background: var(--surface-3); }
 .garage-card-kind { flex: none; padding: 3px 10px; border-radius: 999px; background: var(--surface-3); color: var(--text-muted); font-size: 12px; font-weight: 600; }
 .garage-card-details { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 13px; line-height: 1.4; }
 .garage-card-label { color: var(--text-muted); }
-.garage-empty { color: var(--text-muted); font-size: 14px; margin-bottom: 14px; }
-.garage-new button, .garage .btn-group { margin-bottom: 14px; }
+.garage-empty, .garage-hint { color: var(--text-muted); font-size: 14px; margin-bottom: 14px; }
+.garage-section { font-size: 15px; font-weight: 700; margin-bottom: 10px; }
+.garage .btn-group { margin-bottom: 14px; }
 .garage-delete { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, transparent); }
 .kind-menu button { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; text-align: left; background: none; border: none; border-radius: var(--radius-sm); color: var(--text); }
 .kind-icon[hidden] { display: none; }

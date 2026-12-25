@@ -72,7 +72,7 @@ Anyone can save their own bikes. Set the bike fields in the form (bike weight, w
 
 The **Garage** button in the header opens a separate view for setting up bikes without touching the calculator:
 
-- **New bike:** pick a built-in bike under *Start from* and press **New bike**; the editor starts as a copy of it (name, type, weight, wheelset, rim width, front and rear tire and width, weight split). Change anything and press **Save bike**.
+- **New bike:** the Garage shows your own bikes and, below them, every built-in bike as a card with its setup. Tap a built-in card; the editor starts as a copy of it (name, type, weight, wheelset, rim width, front and rear tire and width, weight split). Change anything and press **Save bike**.
 - **Edit / rename:** tap a bike in the list, change any field including the name, and save. If that bike is in use, the calculator switches to the new setup.
 - **Type:** Road or MTB; the wheel and tire menus offer only that type, and the rear tire is MTB only.
 - **Delete:** open the bike and press **Delete bike** (asks first).

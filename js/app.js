@@ -519,29 +519,32 @@ function showGarageList() {
     myBikes = loadMyBikes(myBikes);
     $g('garageEditor').hidden = true;
     $g('garageList').hidden = false;
-    const list = $g('garageBikes');
-    list.replaceChildren();
-    Object.entries(myBikes).sort(([, a], [, b]) => a.name.localeCompare(b.name)).forEach(([id, bike]) => {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.dataset.id = id;
-        // A card: name and type on top, then the setup (the whole card opens the editor).
-        const head = document.createElement('span');
-        head.className = 'garage-card-head';
-        head.append(Object.assign(document.createElement('span'), { className: 'garage-card-name', textContent: bike.name }),
-            Object.assign(document.createElement('span'), { className: 'garage-card-kind', textContent: isMtbTire(bike.defaultTire) ? 'MTB' : 'Road' }));
-        const details = document.createElement('span');
-        details.className = 'garage-card-details';
-        bikeDetails(bike).forEach(([label, value]) => details.append(
-            Object.assign(document.createElement('span'), { className: 'garage-card-label', textContent: label }),
-            Object.assign(document.createElement('span'), { textContent: value })));
-        button.append(head, details);
-        const item = document.createElement('li');
-        item.append(button);
-        list.append(item);
-    });
-    $g('garageEmpty').hidden = list.children.length > 0;
+    const byName = list => Object.entries(list).sort(([, a], [, b]) => a.name.localeCompare(b.name));
+    // Own bikes open the editor; built-in bikes start a new own copy.
+    $g('garageBikes').replaceChildren(...byName(myBikes).map(([id, bike]) => garageCard(bike, { id })));
+    $g('garageBuiltIn').replaceChildren(...byName(bikes).map(([key, bike]) => garageCard(bike, { template: key })));
+    $g('garageEmpty').hidden = $g('garageBikes').children.length > 0;
     $g('garageTitle').focus();
+}
+
+// A bike card: name and type on top, then the setup; the whole card is one button.
+function garageCard(bike, data) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    Object.assign(button.dataset, data);
+    const head = document.createElement('span');
+    head.className = 'garage-card-head';
+    head.append(Object.assign(document.createElement('span'), { className: 'garage-card-name', textContent: bike.name }),
+        Object.assign(document.createElement('span'), { className: 'garage-card-kind', textContent: isMtbTire(bike.defaultTire) ? 'MTB' : 'Road' }));
+    const details = document.createElement('span');
+    details.className = 'garage-card-details';
+    bikeDetails(bike).forEach(([label, value]) => details.append(
+        Object.assign(document.createElement('span'), { className: 'garage-card-label', textContent: label }),
+        Object.assign(document.createElement('span'), { textContent: value })));
+    button.append(head, details);
+    const item = document.createElement('li');
+    item.append(button);
+    return item;
 }
 
 // Opens the editor for a saved bike, or for a new one copied from a bike.
@@ -864,7 +867,6 @@ export function initApp() {
         ['gRearWidth', 'rearTireWidth'], ['gDistro', 'weightDistroProfile']].forEach(([to, from]) => {
         $g(to).innerHTML = $g(from).innerHTML;
     });
-    Object.entries(bikes).forEach(([key, bike]) => $g('gTemplate').append(new Option(bike.name, key)));
     ['tireWidth', 'rearTireWidth', 'gTireWidth', 'gRearWidth'].forEach(id => segmented($g(id)));
     ['weightDistroProfile', 'gDistro'].forEach(id => segmented($g(id), true));
     $g('garageButton').addEventListener('click', () => openGarage($g('garageView').hidden));
@@ -872,10 +874,10 @@ export function initApp() {
         openGarage(false);
         $g('garageButton').focus();
     });
-    $g('gNew').addEventListener('click', () => editGarageBike(null, $g('gTemplate').value));
-    $g('garageBikes').addEventListener('click', event => {
-        const id = event.target.closest('button')?.dataset.id;
+    $g('garageList').addEventListener('click', event => {
+        const { id, template } = event.target.closest('.garage-bikes button')?.dataset ?? {};
         if (id) editGarageBike(id);
+        else if (template) editGarageBike(null, template);
     });
     $g('gKind').addEventListener('change', () => setGarageKind($g('gKind').value));
     $g('gWheel').addEventListener('change', () => { $g('gRim').value = wheelsets[$g('gWheel').value].w; });

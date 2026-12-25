@@ -393,8 +393,9 @@
             click('garageButton');
             check('Garage opens in place of the calculator and lists the saved bikes',
                 !doc.getElementById('garageView').hidden && doc.querySelector('.main-grid').hidden && doc.getElementById('bikePickerRow').hidden && listed() === before, `${listed()} / ${before}`);
-            change(win, 'gTemplate', 'giant_trance_x29', 'change');
-            click('gNew');
+            const builtInCards = doc.querySelectorAll('#garageBuiltIn button').length;
+            check('Garage shows every built-in bike as a card', builtInCards === doc.querySelectorAll('#bikeSelect option').length - doc.querySelectorAll('#bikeSelect optgroup.my-bikes option').length && builtInCards > 0, String(builtInCards));
+            doc.querySelector('#garageBuiltIn button[data-template="giant_trance_x29"]').click(); settle(win);
             check('A new bike starts as a copy of the chosen one',
                 v('gName') === 'My Giant Trance X 29"' && v('gKind') === 'mtb' && v('gWheel') === 'hope_fortus30'
                 && v('gTire') === 'maxxis_dhf_tough' && v('gRearTire') === 'maxxis_dissector_exo' && v('gRearWidth') === '2.4');
@@ -416,8 +417,7 @@
                 `${doc.getElementById('kindLabel').textContent} disabled=${trailOption?.disabled}`);
 
             // A second copy may not take a name another bike has.
-            change(win, 'gTemplate', 'giant_trance_x29', 'change');
-            click('gNew');
+            doc.querySelector('#garageBuiltIn button[data-template="giant_trance_x29"]').click(); settle(win);
             doc.getElementById('gName').value = 'Trail Bike';
             click('gSave');
             check('Garage refuses a name another bike already has',

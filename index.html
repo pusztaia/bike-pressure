@@ -95,15 +95,12 @@
             <div class="group-title"><h2 id="garageTitle" tabindex="-1">Garage</h2></div>
 
             <div id="garageList">
-                <ul id="garageBikes" class="garage-bikes"></ul>
-                <p id="garageEmpty" class="garage-empty">No bikes of your own yet. Start one from a built-in bike below.</p>
-                <div class="garage-new">
-                    <div class="input-wrapper">
-                        <label class="input-label" for="gTemplate">Start from</label>
-                        <select id="gTemplate"></select>
-                    </div>
-                    <button id="gNew" type="button" class="btn-primary">New bike</button>
-                </div>
+                <h3 class="garage-section">My bikes</h3>
+                <ul id="garageBikes" class="garage-bikes" aria-label="My bikes"></ul>
+                <p id="garageEmpty" class="garage-empty">No bikes of your own yet.</p>
+                <h3 class="garage-section">Built-in bikes</h3>
+                <p class="garage-hint">Tap one to make your own copy, then change it.</p>
+                <ul id="garageBuiltIn" class="garage-bikes" aria-label="Built-in bikes"></ul>
                 <button id="garageDone" type="button" class="btn-reset">Back to calculator</button>
             </div>
 
