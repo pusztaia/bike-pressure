@@ -295,7 +295,7 @@ button.sheet-close:hover { color: var(--text); }
 
 /* Few-choice menus as a row of buttons (radio inputs); the hidden select keeps the value. */
 .segmented-source { display: none; }
-.segmented { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 6px; }
+.segmented { display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: 6px; }
 .segmented.wide { grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); }
 .segmented label {
     position: relative; display: grid; place-content: center; gap: 1px; min-height: 48px; padding: 6px 8px; text-align: center;
