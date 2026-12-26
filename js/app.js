@@ -4,6 +4,8 @@ import {
     bikes,
     wheelsets,
     tireWidths,
+    tireWidthsFor,
+    wheelDiameters,
     ROAD_WIDTHS,
     weightDistributionRatios,
     HOOKLESS_MAX_PSI,
@@ -12,6 +14,7 @@ import {
     computePressure,
     mtbStyleFactor
 } from './model.js';
+import { TIRE_GROUPS } from './tires.js';
 
 import { initChart, updateChart } from './chart.js';
 
@@ -24,7 +27,7 @@ const BIKES_KEY = SETTINGS_KEY.replace('settings', 'bikes');
 
 // Restored in this order: a bike sets its wheel, tire and weight defaults,
 // a wheel sets its rim width, and a tire limits the widths on offer.
-const SAVED_SELECTS = ['bikeSelect', 'wheelSelect', 'tireType', 'tireWidth', 'rearTireType', 'rearTireWidth', 'weightDistroProfile'];
+const SAVED_SELECTS = ['bikeSelect', 'wheelSize', 'wheelSelect', 'tireType', 'tireWidth', 'rearTireType', 'rearTireWidth', 'weightDistroProfile'];
 const SAVED_INPUTS = ['bikeWeight', 'rimWidth', 'customFRatio', 'riderWeight', 'gearWeight', 'bottleCount', 'bottleWeight', 'surfaceSlider', 'ridePreference', 'ambientTemp', 'inflationTemp'];
 
 // Storage can be unavailable (private mode, blocked site data); the app must work without it.
@@ -75,6 +78,7 @@ export function restoreSettings(settings = loadSettings()) {
 
     if (settings.bikeSelect in bikes || settings.bikeSelect in myBikes) setBikeKind(bikeKindOf(settings.bikeSelect));
     if (restoreSelect('bikeSelect')) updateBike();
+    if (restoreSelect('wheelSize')) fitTires(calcKind(), CALC_SIZE_FIELDS);
     if (restoreSelect('wheelSelect')) updateWheel();
     if (restoreSelect('tireType')) updateTireWidths();
     restoreSelect('tireWidth');
@@ -153,6 +157,7 @@ export function readInputs() {
         rearTireType: document.getElementById('rearTireType').value,
         rearTireWidth: parseFloat(document.getElementById('rearTireWidth').value),
         wheel: document.getElementById('wheelSelect').value,
+        wheelSize: document.getElementById('wheelSize').value,
         rimWidth: readNumber('rimWidth'),
         surface: parseInt(document.getElementById('surfaceSlider').value),
         preference: parseFloat(document.getElementById('ridePreference').value),
@@ -216,15 +221,16 @@ function renderMyBikes() {
 // A saved bike from form fields, listed in this order: weight, wheel, rim width,
 // weight split, front ratio, tire, width, rear tire, rear width. Used by
 // "Save as bike" (calculator fields) and the Garage editor (its own fields).
-const CALC_BIKE_FIELDS = ['bikeWeight', 'wheelSelect', 'rimWidth', 'weightDistroProfile', 'customFRatio', 'tireType', 'tireWidth', 'rearTireType', 'rearTireWidth'];
-const GARAGE_BIKE_FIELDS = ['gWeight', 'gWheel', 'gRim', 'gDistro', 'gRatio', 'gTire', 'gTireWidth', 'gRearTire', 'gRearWidth'];
+const CALC_BIKE_FIELDS = ['bikeWeight', 'wheelSelect', 'rimWidth', 'weightDistroProfile', 'customFRatio', 'tireType', 'tireWidth', 'rearTireType', 'rearTireWidth', 'wheelSize'];
+const GARAGE_BIKE_FIELDS = ['gWeight', 'gWheel', 'gRim', 'gDistro', 'gRatio', 'gTire', 'gTireWidth', 'gRearTire', 'gRearWidth', 'gWheelSize'];
 
-function readBike(name, [weight, wheel, rim, distro, ratio, tire, width, rearTire, rearWidth]) {
+function readBike(name, [weight, wheel, rim, distro, ratio, tire, width, rearTire, rearWidth, size]) {
     const rear = $g(rearTire).value;
     return {
         name,
         weight: readNumber(weight),
         defaultWheel: $g(wheel).value,
+        wheelSize: $g(size).value,
         rimWidth: readNumber(rim),
         distroProfile: $g(distro).value,
         customFRatio: readNumber(ratio),
@@ -302,10 +308,10 @@ const bikeKindOf = key => (isMtbTire((bikes[key] ?? myBikes[key])?.defaultTire) 
 
 const isMtbWheel = key => !!wheelsets[key]?.mtb;
 
-// Shows only the options of one bike type (and the groups that still have some).
-function showKind(select, kind, isMtbOption) {
+// Shows only the options of one bike type that pass `fits` (and the groups that still have some).
+function showKind(select, kind, isMtbOption, fits = () => true) {
     Array.from(select.options).forEach(option => {
-        const ok = (kind === 'mtb') === isMtbOption(option.value);
+        const ok = (kind === 'mtb') === isMtbOption(option.value) && fits(option.value);
         option.hidden = !ok;
         option.disabled = !ok;
     });
@@ -314,11 +320,36 @@ function showKind(select, kind, isMtbOption) {
     });
 }
 
+// Wheel size fields: size, tire, tire width, rear tire, of the calculator and the Garage editor.
+const CALC_SIZE_FIELDS = ['wheelSize', 'tireType', 'tireWidth', 'rearTireType'];
+const GARAGE_SIZE_FIELDS = ['gWheelSize', 'gTire', 'gTireWidth', 'gRearTire'];
+const SIZE_LABELS = { road: ['700c', '650b', 'Mullet'], mtb: ['29"', '27.5"', 'Mullet'] };
+const diametersOf = sizeId => wheelDiameters($g(sizeId).value);
+const calcKind = () => (isMtbTire($g('tireType').value) ? 'mtb' : 'road');
+// A tire fits a rim diameter if it is made in it; tires without size data fit (see tireWidthsFor).
+const tireFits = (key, diameter) => !key || (tireWidthsFor(key, diameter)?.length ?? 1) > 0;
+
+// Names the wheel sizes for the bike type (mullet is MTB only) and offers only the tires made
+// in the chosen size; a tire that no longer fits gives way to the first one that does.
+function fitTires(kind, [sizeId, tireId, widthId, rearId]) {
+    const size = $g(sizeId);
+    Array.from(size.options).forEach((option, i) => { option.textContent = SIZE_LABELS[kind][i]; });
+    size.options[2].hidden = size.options[2].disabled = kind !== 'mtb';
+    if (size.selectedOptions[0]?.disabled) size.value = '622';
+    const [front, rear] = diametersOf(sizeId);
+    showKind($g(tireId), kind, isMtbTire, key => tireFits(key, front));
+    showKind($g(rearId), 'mtb', key => !key || isMtbTire(key), key => tireFits(key, rear));
+    [$g(tireId), $g(rearId)].forEach(select => {
+        if (select.selectedOptions[0]?.disabled) select.value = Array.from(select.options).find(o => !o.disabled).value;
+    });
+    updateTireWidths(tireId, widthId, front);
+}
+
 export function setBikeKind(kind) {
     const bikeSelect = document.getElementById('bikeSelect');
     showKind(bikeSelect, kind, key => bikeKindOf(key) === 'mtb');
     showKind(document.getElementById('wheelSelect'), kind, isMtbWheel);
-    showKind(document.getElementById('tireType'), kind, isMtbTire);
+    fitTires(kind, CALC_SIZE_FIELDS);
     // A separate rear tire is offered on MTB only.
     document.getElementById('rearTireRow').hidden = kind !== 'mtb';
     document.getElementById('tireTypeLabel').textContent = kind === 'mtb' ? 'Front Tire Model' : 'Tire Model';
@@ -358,11 +389,12 @@ export function updateBike() {
     document.getElementById('setupBadge').textContent = bikeData.tireSetup;
     document.getElementById('wheelSelect').value = bikeData.defaultWheel;
     document.getElementById('weightDistroProfile').value = bikeData.distroProfile;
+    document.getElementById('wheelSize').value = bikeData.wheelSize ?? '622';
     document.getElementById('tireType').value = bikeData.defaultTire;
     document.getElementById('tireWidth').value = String(bikeData.defaultTireWidth);
-    updateTireWidths();
     document.getElementById('rearTireType').value = bikeData.defaultRearTire ?? '';
     document.getElementById('rearTireWidth').value = String(bikeData.defaultRearTireWidth ?? '');
+    fitTires(bikeKindOf(bikeKey), CALC_SIZE_FIELDS);
     updateRearTire();
     updateWheel();
     // A saved bike keeps its own rim width and front ratio over the wheel's defaults.
@@ -370,9 +402,9 @@ export function updateBike() {
     if (bikeData.customFRatio) document.getElementById('customFRatio').value = bikeData.customFRatio;
 }
 
-// Only offer the widths the selected tire model is made in.
-export function updateTireWidths(tireId = 'tireType', widthId = 'tireWidth') {
-    const allowed = tireWidths[document.getElementById(tireId).value] ?? ROAD_WIDTHS;
+// Only offer the widths the selected tire model is made in on this rim diameter.
+export function updateTireWidths(tireId = 'tireType', widthId = 'tireWidth', diameter = diametersOf('wheelSize')[0]) {
+    const allowed = tireWidthsFor(document.getElementById(tireId).value, diameter) ?? ROAD_WIDTHS;
     const widthSelect = document.getElementById(widthId);
     Array.from(widthSelect.options).forEach(option => {
         const ok = allowed.includes(Number(option.value));
@@ -437,9 +469,12 @@ export function openGarage(open = true) {
 // One line about a bike: weight and tires, e.g. "14 kg · Minion DHF EXO 2.5" / Dissector EXO 2.4"".
 const optionText = (selectId, key) => Array.from($g(selectId).options).find(o => o.value === key)?.textContent ?? key;
 // Some tire names already carry the width, e.g. "Gravelking Slick TLC (32c)".
+// 28 -> "28c", 2 -> "2.0\"", 2.25 -> "2.25\"".
+const widthText = w => (w < 10 ? `${Number.isInteger(w) ? w.toFixed(1) : w}"` : `${w}c`);
+
 function tireLabel(key, w) {
     const name = optionText('tireType', key);
-    const size = w < 10 ? `${w}"` : `${w}c`;
+    const size = widthText(w);
     return name.includes(size) ? name : `${name} ${size}`;
 }
 
@@ -456,6 +491,7 @@ function bikeDetails(bike) {
     return [
         ['Weight', `${bike.weight} kg`],
         ['Wheelset', optionText('wheelSelect', bike.defaultWheel)],
+        ['Wheel size', SIZE_LABELS[isMtbTire(bike.defaultTire) ? 'mtb' : 'road'][['622', '584', 'mullet'].indexOf(bike.wheelSize ?? '622')]],
         ['Rim width', `${bike.rimWidth || wheelsets[bike.defaultWheel]?.w} mm`],
         [bike.defaultRearTire ? 'Front tire' : 'Tire', tireLabel(bike.defaultTire, bike.defaultTireWidth)],
         ...(bike.defaultRearTire ? [['Rear tire', tireLabel(bike.defaultRearTire, bike.defaultRearTireWidth)]] : []),
@@ -560,6 +596,7 @@ export function editGarageBike(id, templateKey) {
     $g('gKind').value = kind;
     $g('gWeight').value = source.weight;
     $g('gWheel').value = source.defaultWheel;
+    $g('gWheelSize').value = source.wheelSize ?? '622';
     $g('gRim').value = source.rimWidth || wheelsets[source.defaultWheel]?.w;
     $g('gTire').value = source.defaultTire;
     $g('gTireWidth').value = String(source.defaultTireWidth);
@@ -580,12 +617,11 @@ function setGarageKind(kind) {
         if (!select.value || select.selectedOptions[0]?.disabled) select.value = Array.from(select.options).find(o => !o.disabled).value;
     };
     showKind($g('gWheel'), kind, isMtbWheel);
-    showKind($g('gTire'), kind, isMtbTire);
+    fitTires(kind, GARAGE_SIZE_FIELDS);
     if ($g('gWheel').selectedOptions[0]?.disabled || !$g('gWheel').value) {
         pick($g('gWheel'));
         $g('gRim').value = wheelsets[$g('gWheel').value].w;
     }
-    pick($g('gTire'));
     $g('gTireLabel').textContent = kind === 'mtb' ? 'Front Tire Model' : 'Tire Model';
     $g('gTireWidthLabel').textContent = kind === 'mtb' ? 'Front Tire Width' : 'Tire Width';
     $g('gRearRow').hidden = kind !== 'mtb';
@@ -594,10 +630,11 @@ function setGarageKind(kind) {
 }
 
 function updateGarageTires() {
-    updateTireWidths('gTire', 'gTireWidth');
+    const [front, rear] = diametersOf('gWheelSize');
+    updateTireWidths('gTire', 'gTireWidth', front);
     const separate = $g('gRearTire').value !== '';
     $g('gRearWidthRow').hidden = !separate;
-    if (separate) updateTireWidths('gRearTire', 'gRearWidth');
+    if (separate) updateTireWidths('gRearTire', 'gRearWidth', rear);
     $g('gRatioRow').hidden = $g('gDistro').value !== 'manual';
 }
 
@@ -633,7 +670,7 @@ export function saveGarageBike() {
 function updateRearTire() {
     const separate = document.getElementById('rearTireType').value !== '';
     document.getElementById('rearWidthRow').hidden = !separate;
-    if (separate) updateTireWidths('rearTireType', 'rearTireWidth');
+    if (separate) updateTireWidths('rearTireType', 'rearTireWidth', diametersOf('wheelSize')[1]);
 }
 
 export function updateWheel() {
@@ -780,11 +817,36 @@ export function resetForm() {
     }
 }
 
+// Tire menu: the Maxxis, Continental and Panaracer groups of tires.js, road and gravel ones
+// before the generic MTB tires, MTB ones last. Width menu: every width of every tire.
+const WIDTH_NOTES = { 25: 'Min for Hookless', 28: 'Recommended', 32: 'Comfort' };
+function buildTireMenus() {
+    const tireSelect = $g('tireType');
+    const mtbGeneric = tireSelect.querySelector('option[value="mtb_trail"]').parentElement;
+    const widths = new Set([...ROAD_WIDTHS, ...Object.values(tireWidths).flat()]);
+    TIRE_GROUPS.forEach(group => {
+        const optgroup = Object.assign(document.createElement('optgroup'), { label: group.label });
+        group.tires.forEach(([value, name]) => {
+            optgroup.append(new Option(name, value));
+            [...tireWidthsFor(value, 622), ...tireWidthsFor(value, 584)].forEach(w => widths.add(w));
+        });
+        tireSelect.insertBefore(optgroup, group.mtb ? null : mtbGeneric);
+    });
+    $g('tireWidth').append(...[...widths].sort((a, b) => a - b)
+        .map(w => new Option(widthText(w) + (WIDTH_NOTES[w] ? ` (${WIDTH_NOTES[w]})` : ''), String(w))));
+    $g('tireWidth').value = '28';
+}
+
 export function initApp() {
+    buildTireMenus();
     document.getElementById('tireType')?.addEventListener('change', () => updateTireWidths(), { passive: true });
+    $g('wheelSize').addEventListener('change', () => {
+        fitTires(calcKind(), CALC_SIZE_FIELDS);
+        updateRearTire();
+    });
     document.getElementById('rearTireType')?.addEventListener('change', updateRearTire, { passive: true });
 
-    const inputs = ['riderWeight', 'bikeWeight', 'gearWeight', 'bottleCount', 'bottleWeight', 'surfaceSlider', 'ridePreference', 'ambientTemp', 'inflationTemp', 'tireType', 'tireWidth', 'rearTireType', 'rearTireWidth', 'rimWidth', 'customFRatio'];
+    const inputs = ['riderWeight', 'bikeWeight', 'gearWeight', 'bottleCount', 'bottleWeight', 'surfaceSlider', 'ridePreference', 'ambientTemp', 'inflationTemp', 'wheelSize', 'tireType', 'tireWidth', 'rearTireType', 'rearTireWidth', 'rimWidth', 'customFRatio'];
     inputs.forEach(id => {
         const el = document.getElementById(id);
         if (el) {
@@ -863,11 +925,11 @@ export function initApp() {
     });
 
     // The garage editor offers the same wheels, tires and splits as the calculator.
-    [['gWheel', 'wheelSelect'], ['gTire', 'tireType'], ['gTireWidth', 'tireWidth'], ['gRearTire', 'rearTireType'],
+    [['gWheel', 'wheelSelect'], ['gWheelSize', 'wheelSize'], ['gTire', 'tireType'], ['gTireWidth', 'tireWidth'], ['gRearTire', 'rearTireType'],
         ['gRearWidth', 'rearTireWidth'], ['gDistro', 'weightDistroProfile']].forEach(([to, from]) => {
         $g(to).innerHTML = $g(from).innerHTML;
     });
-    ['tireWidth', 'rearTireWidth', 'gTireWidth', 'gRearWidth'].forEach(id => segmented($g(id)));
+    ['wheelSize', 'gWheelSize', 'tireWidth', 'rearTireWidth', 'gTireWidth', 'gRearWidth'].forEach(id => segmented($g(id)));
     ['weightDistroProfile', 'gDistro'].forEach(id => segmented($g(id), true));
     $g('garageButton').addEventListener('click', () => openGarage($g('garageView').hidden));
     $g('garageDone').addEventListener('click', () => {
@@ -880,6 +942,10 @@ export function initApp() {
         else if (template) editGarageBike(null, template);
     });
     $g('gKind').addEventListener('change', () => setGarageKind($g('gKind').value));
+    $g('gWheelSize').addEventListener('change', () => {
+        fitTires($g('gKind').value, GARAGE_SIZE_FIELDS);
+        updateGarageTires();
+    });
     $g('gWheel').addEventListener('change', () => { $g('gRim').value = wheelsets[$g('gWheel').value].w; });
     ['gTire', 'gRearTire', 'gDistro'].forEach(id => $g(id).addEventListener('change', updateGarageTires));
     $g('gSave').addEventListener('click', saveGarageBike);

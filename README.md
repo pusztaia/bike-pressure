@@ -22,7 +22,7 @@ This matters because the ideal gas law relates absolute pressure and absolute te
 
 1. Open `index.html` in Safari or another modern browser.
 2. Select the bike profile. This fills in the bike weight, wheelset, inner rim width, tire, tire width, and weight distribution.
-3. Check the tire model and tire width. Only the widths the selected tire is made in can be chosen.
+3. Check the wheel size (700c / 650b on the road, 29" / 27.5" / mullet on MTB), the tire model and the tire width. Only the tires made in that wheel size, and the widths the selected tire is made in, can be chosen.
 4. Enter:
    - **Rider (kg)**, **Gear (kg)**: rider and gear weight.
    - **Bottles (count)** and **kg / bottle**: number of water bottles carried and the weight of each (default 0.65 kg per bottle), added to total weight.
@@ -66,15 +66,15 @@ Values outside these ranges are highlighted and clamped to the nearest limit. An
 
 ### My bikes
 
-Anyone can save their own bikes. Set the bike fields in the form (bike weight, weight split, wheelset, rim inner width, tire, width), press **Save as bike**, enter a name and press **Save**. The bike appears under **My bikes**, at the top of *Select Bike*; saving again with the same name overwrites it, and **Delete bike** removes it. The built-in bikes stay as starting points and cannot be changed. Saved bikes live only in this browser (localStorage key `bike-pressure-bikes-v1`); rider, gear, bottles, surface and temperatures are not part of a bike.
+Anyone can save their own bikes. Set the bike fields in the form (bike weight, weight split, wheelset, rim inner width, wheel size, tire, width), press **Save as bike**, enter a name and press **Save**. The bike appears under **My bikes**, at the top of *Select Bike*; saving again with the same name overwrites it, and **Delete bike** removes it. The built-in bikes stay as starting points and cannot be changed. Saved bikes live only in this browser (localStorage key `bike-pressure-bikes-v1`); rider, gear, bottles, surface and temperatures are not part of a bike.
 
 ### Garage
 
 The **Garage** button in the header opens a separate view for setting up bikes without touching the calculator:
 
-- **New bike:** the Garage shows your own bikes and, below them, every built-in bike as a card with its setup. Tap a built-in card; the editor starts as a copy of it (name, type, weight, wheelset, rim width, front and rear tire and width, weight split). Change anything and press **Save bike**.
+- **New bike:** the Garage shows your own bikes and, below them, every built-in bike as a card with its setup. Tap a built-in card; the editor starts as a copy of it (name, type, weight, wheelset, rim width, wheel size, front and rear tire and width, weight split). Change anything and press **Save bike**.
 - **Edit / rename:** tap a bike in the list, change any field including the name, and save. If that bike is in use, the calculator switches to the new setup.
-- **Type:** Road or MTB; the wheel and tire menus offer only that type, and the rear tire is MTB only.
+- **Type:** Road or MTB; the wheel and tire menus offer only that type, and the rear tire and the mullet wheel size are MTB only.
 - **Delete:** open the bike and press **Delete bike** (asks first).
 
 **Back to calculator** returns to the calculator. Garage bikes are the same saved bikes as under **My bikes**.
@@ -140,6 +140,19 @@ At 89 kg: 28 mm 78.0, 30 mm 70.0, 32 mm 63.3, 34 mm 57.3; new pavement 74.0, wor
 
 Rims narrower than 19.4 mm (e.g. the 18 mm DT Swiss PR 1600) are extrapolated beyond Giant's data.
 
+### Gravel, wide road and 650b tires
+
+Giant's calculator covers 25–32c on 700c only. Every other road or gravel size (26c, 29c, 33–55 mm, and all 650b) uses the formula of [SRAM's tire pressure guide](https://axs.sram.com/guides/tire/pressure), read from the page's script on 2026-12-26 (`sramRearPressure()`):
+
+```text
+s   = tire width (mm) + 0.4 × (inner rim − SRAM's compatible rim for that width)
+psi = 10^8.6847 × (4π² × (D/2 + s/2) × s/2)^−1.3046 × (1 + (2.2 × system kg − 180) × 0.0025) × rim
+```
+
+`D` is the bead seat diameter (622 for 700c / 29", 584 for 650b / 27.5"); rim is 1.03 hooked, 0.955 hookless. This is SRAM's rear value for tubeless, standard casing; the average used here is 0.97 of it (SRAM's front is 0.94 of the rear). Tires from the gravel groups of the menu get SRAM's gravel ride style (×0.9); road tires keep the road style (×1). Surface and preference are applied as factors, as in the MTB model, and the floor is 15 PSI instead of 30.
+
+At 89 kg on a 23 mm hookless rim SRAM gives a 60.3 PSI average for 28c (Giant: 61) and 52.5 for 32c (this model: 49.6), so the two agree within about 6% where they meet. `npm test` checks this.
+
 The model lives in `averagePressure()` and `computePressure()` in [`js/model.js`](js/model.js).
 
 ## Mountain Bike Model
@@ -157,7 +170,7 @@ avg = 23.78 × (system kg / 92)^0.4815 × e^(−0.3484 × (width" − 2.4)) × e
 | Smooth / mixed / wet / rough | 1 / 0.97 / 0.90 / 0.87 | Wet from SRAM; mixed and rough are the road steps scaled to MTB pressure |
 | Ride preference | road offset ÷ 61 PSI, as a share | Scaled from the road model |
 
-The front/rear split is 48.5/51.5 (SRAM gives 48.3–48.6% front). The MTB floor is 15 PSI instead of the road 30 PSI. Not modelled: 27.5" wheels (SRAM did not accept them in MTB mode), tire inserts, and Downhill.
+The front/rear split is 48.5/51.5 (SRAM gives 48.3–48.6% front). The MTB floor is 15 PSI instead of the road 30 PSI. 27.5" wheels take SRAM's own ratio of the 27.5" to the 29" pressure from the formula above (about +8%); a **mullet** runs 29" front and 27.5" rear. Not modelled: tire inserts and Downhill.
 
 ### MTB rims
 
@@ -184,29 +197,22 @@ The front/rear split is 48.5/51.5 (SRAM gives 48.3–48.6% front). The MTB floor
 
 MTB riders often run a different tire at the back, so in MTB mode a **Rear Tire Model** (and its width) can be set; the default, *Same as front*, uses the front tire. Each wheel is then calculated with its own tire: its SRAM casing factor, its width, and its limit (the lower of the tire's rating and the rim's limit for that width). The limit shown on the card and the chart is the lower of the two wheels'. Road bikes use one tire for both wheels. Saved bikes and settings keep the rear tire.
 
-### Maxxis MTB tires
+### Maxxis, Continental and Panaracer tires
 
-29" tubeless-ready Maxxis tires from the [maxxis.com](https://www.maxxis.com/us/) spec tables (read December 2026). Each model is offered in the widths Maxxis makes in 29", with Maxxis's maximum pressure for that width; where SKUs of one width differ, the lowest is used. The casing picks the SRAM factor: EXO = standard (×1), EXO+ / DoubleDown / DH = reinforced (×0.948). XC race models use SRAM's XC ride style (×0.857).
+All current Maxxis, Continental and Panaracer road, gravel and MTB tires (700c / 29" and 650b / 27.5") are in [`js/tires.js`](js/tires.js), with the maker's maximum pressure for each diameter and width:
 
-| Tire | Casing option(s) | 29" widths → max PSI |
-|---|---|---|
-| Minion DHF | EXO; EXO+ / DD / DH | 2.3 → 60, 2.5 → 50, 2.6 → 40 |
-| Minion DHR II | EXO | 2.3 → 60, 2.4 → 50, 2.6 → 40 |
-| Minion DHR II | EXO+ / DD / DH | 2.3 → 60, 2.4 → 50, 2.5 → 50, 2.6 → 40 |
-| Assegai | EXO; EXO+ / DD / DH | 2.5 → 50, 2.6 → 40 |
-| Dissector | EXO; EXO+ / DD / DH | 2.4 → 50, 2.6 → 40 |
-| High Roller III | EXO+ / DD / DH | 2.4 → 50 |
-| Aggressor | EXO; DoubleDown | 2.3 → 60, 2.5 → 50 |
-| Shorty | EXO; DD / DH | 2.4 → 40 |
-| Rekon | EXO | 2.25 → 60, 2.4 → 50, 2.6 → 40 |
-| Rekon | EXO+ | 2.4 → 50, 2.6 → 40 |
-| Forekaster | EXO; EXO+ | 2.4 → 50, 2.6 → 40 |
-| Rekon Race (XC) | EXO | 2.25 → 60, 2.35 → 60, 2.4 → 40 |
-| Aspen (XC) | EXO | 2.25 → 50, 2.4 → 40 |
-| Ikon (XC) | EXO | 2.2 → 60, 2.35 → 40, 2.6 → 40 |
-| Ardent Race (XC) | EXO | 2.2 → 60, 2.35 → 60 |
+- **Maxxis:** [maxxis.com](https://www.maxxis.com/us/) spec tables (29" MTB read 2026-12-13; 27.5" MTB, road and gravel 2026-12-26).
+- **Continental:** [continental-tires.com](https://www.continental-tires.com/products/bicycle/) product range tables (2026-12-26). Continental rates hooked (TC / C) and hookless (TSS / SS) rims separately; both are stored, and a rim of unknown type gets the lower one.
+- **Panaracer:** [panaracer.com](https://www.panaracer.com/en/) spec tables (2026-12-26). Where Panaracer gives a range (e.g. 30–55 PSI), its top is the maximum.
 
-Left out: 2.8" and 3.0" sizes (outside the fitted 2.2–2.6" range), Minion SS (no spec table could be read), and Ikon 29x2.40, whose page says 25 PSI, which looks like a typo. The effective limit is the lower of the tire's and the rim's, so a 2.6" tire on a DT Swiss rim is held at DT's 32 PSI.
+Where SKUs of one width differ (casing, colour, tubed or tubeless), the lowest maximum is used. The menu offers only the tires made in the chosen wheel size, and the width buttons only the widths made in that size. MTB casings pick the SRAM factor: Maxxis EXO and Continental Trail = standard (×1); EXO+ / DoubleDown / DH, Continental Enduro / Downhill and Panaracer ST = reinforced (×0.948); XC race models (Maxxis XC, Continental Race and XC models, Panaracer Driver Pro and CG XC) use SRAM's XC ride style (×0.857).
+
+Left out:
+- 26", 24", 20" and fat sizes, 2.8" and wider, tubulars, road 650c (571 mm) sizes, and city and trekking tires.
+- Models whose spec table could not be read or is empty: Maxxis Minion SS, Velocita and Speed Terrane (Ardent Race keeps its 2026-12-13 values), Continental Speed King RaceSport, Panaracer AGXERO Duro.
+- Single sizes: Maxxis Ikon 29x2.40 (its page says 25 PSI, which looks like a typo) and Pursuer 30c (130 PSI on an ETRTO 28-622 row that does not fit the other sizes).
+
+The older Panaracer GravelKing Slick TLC 32c of the BMC (75 PSI) stays in the menu; today's GravelKing TLR is made in 30–45 mm at 60 PSI. The effective limit is always the lower of the tire's and the rim's, so a 2.6" tire on a DT Swiss rim is held at DT's 32 PSI.
 
 ## Safety Limits
 
@@ -219,8 +225,8 @@ safeMax = Math.min(rimLimit, tireRatedMax)
 - **Hookless rims:** 73 PSI (5 bar, ETRTO), set once as `HOOKLESS_MAX_PSI`.
 - **Hooked rims:** the wheelset's own `limit` (110 PSI in the current data), so in practice the tire's rated maximum applies.
 - **Tire maximum:** from `tireMaxPressure`; a tire missing from that table falls back to 95 PSI (`DEFAULT_TIRE_MAX_PSI`).
-- **Width-dependent tire maximum:** `tireMaxByWidth` overrides the flat value where the maker rates each size separately. Continental GP5000 S TR (hooked / hookless): 25c 109 / 73, 28c 95 / 73, 30c and 32c 73 / 65 PSI. GP5000 AS TR has the same ratings but is not made in 30c, so that width is disabled for it.
-- **Minimum:** no result goes below 30 PSI.
+- **Width-dependent tire maximum:** the tires in `js/tires.js` (Maxxis, Continental, Panaracer) have their own maximum per diameter and width, which overrides the flat value; for example Continental GP5000 S TR (hooked / hookless): 25c 109 / 73, 28c 95 / 73, 30c and 32c 73 / 65 PSI.
+- **Minimum:** no road result goes below 30 PSI; gravel, wide road and MTB results stop at 15 PSI.
 
 If the garage pressure has to be capped, the **Outside goal** shows the pressure that is actually reachable, and the value turns orange on the affected wheel.
 
@@ -293,6 +299,7 @@ bike-pressure/
 │   └── style.css     # Mobile-first interface: dark, light in the browser on request, iOS safe areas
 ├── js/
 │   ├── model.js      # Pure pressure model data and calculation logic
+│   ├── tires.js      # Maxxis, Continental and Panaracer tires: max PSI by diameter and width
 │   ├── chart.js      # Interactive SVG temperature/pressure chart
 │   └── app.js        # Form parsing, UI synchronization, and event handlers
 ├── tests.js          # CLI test suite (Node test runner)
@@ -323,8 +330,8 @@ Run everything at once (unit tests, then the browser tests in headless Chrome or
 
 ```sh
 python tools/run_tests.py
-# unit: PASS 15/15
-# browser: PASS 76/76
+# unit: PASS 18/18
+# browser: PASS 86/86
 ```
 
 ### CLI Tests (Node.js)
@@ -397,17 +404,24 @@ const weightDistributionRatios = {
 
 ### Tire Maximum Pressures
 
+Tires not in `js/tires.js` have one maximum in `tireMaxPressure`:
+
 ```js
 const tireMaxPressure = {
-  panaracer_gravelking_slick: 75,
   cadex_race: 95,
   giant_gavia_course: 105
 };
 ```
 
+A tire in `js/tires.js` is one row of a brand group: key, name, (for MTB) casing, and its maximum PSI by diameter and width; `[hooked, hookless]` where the maker rates them apart:
+
+```js
+['conti_terra_speed', 'Terra Speed ProTection', { 622: { 35: [73, 58], 40: [73, 51], 45: [66, 44] }, 584: { 35: [73, 58], 40: [73, 51] } }]
+```
+
 ### Tire Widths
 
-Tire models made only in certain widths are listed in `tireWidths`; the width dropdown then offers only those. Models not listed allow every width.
+Other tire models made only in certain widths are listed in `tireWidths`; the width buttons then offer only those. Road models not listed allow 25–32c, on 700c only. The tires in `js/tires.js` offer the widths of their table.
 
 ```js
 const tireWidths = {
@@ -420,8 +434,9 @@ const tireWidths = {
 
 - The model is calibrated on Giant's calculator, which covers hookless road wheels only. Hooked rims use the same curve.
 - Giant also gives a hookless **minimum** pressure (50 PSI for 28c, 70 PSI for 23/25c). The calculator does not enforce it yet; it only applies the general 30 PSI floor.
-- Width- and rim-specific tire maximums are currently stored only for Continental GP5000 S TR / AS TR; other models use a single per-model maximum.
-- MTB tires have no stored maximum; the rim limit applies. 27.5" wheels, inserts and Downhill are not modelled.
+- Width- and rim-specific tire maximums are stored for Maxxis, Continental and Panaracer; other models use a single per-model maximum.
+- The generic MTB tires have no stored maximum; the rim limit applies. Inserts and Downhill are not modelled.
+- Gravel and wide road sizes follow SRAM's formula, not a fit to its tables; Giant's 25–32c model and SRAM differ by up to about 6% where they meet.
 
 ## Important Note
 

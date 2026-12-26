@@ -96,7 +96,7 @@ test('Safety limits and clamping', () => {
     assert.equal(heavy.rear.hitLimit, true, 'Hookless cap is flagged');
     assert.equal(heavy.safeMax, 73, 'Safe max is min(rim, tire)');
 
-    const gravel = M.computePressure(baseInput({ tireType: 'panaracer_gravelking_slick', riderWeight: 140 }));
+    const gravel = M.computePressure(baseInput({ tireType: 'panaracer_gravelking_slick', tireWidth: 32, riderWeight: 140 }));
     assert.equal(gravel.safeMax, 75, 'Safe max respects tire rating 75');
     assert.ok(gravel.rear.garage <= 75, 'Tire rated max caps hooked rim');
 
@@ -114,7 +114,7 @@ test('Safety limits and clamping', () => {
     assert.equal(asMax(28, 'dtc1800'), 95, 'GP5000 AS TR 28c hooked');
     assert.equal(asMax(32, 'dtc1800'), 73, 'GP5000 AS TR 32c hooked');
     assert.equal(asMax(32, 'slr0'), 65, 'GP5000 AS TR 32c hookless');
-    assert.deepEqual(M.tireWidths.conti_gp5000astr, [25, 28, 32], 'GP5000 AS TR has no 30c');
+    assert.deepEqual(M.tireWidthsFor('conti_gp5000astr'), [25, 28, 32, 35], 'GP5000 AS TR has no 30c');
 
     const light = M.computePressure(baseInput({ riderWeight: 40, tireWidth: 32, rimWidth: 30, surface: 4, preference: -1 }));
     assert.ok(light.front.outside >= M.MIN_PRESSURE_PSI, `Pressure never drops below ${M.MIN_PRESSURE_PSI} PSI`);
@@ -163,8 +163,8 @@ test('Rim limit for widths the rim table does not list', () => {
 });
 
 test('Maxxis MTB tires', () => {
-    assert.deepEqual(M.tireWidths.maxxis_assegai_exo, [2.5, 2.6], 'Assegai 29" comes in 2.5 and 2.6');
-    assert.ok(!M.tireWidths.maxxis_ikon.includes(2.4), 'Ikon 2.40 is left out');
+    assert.deepEqual(M.tireWidthsFor('maxxis_assegai_exo'), [2.5, 2.6], 'Assegai 29" comes in 2.5 and 2.6');
+    assert.ok(!M.tireWidthsFor('maxxis_ikon').includes(2.4), 'Ikon 2.40 is left out');
     const run = (tireType, tireWidth, wheel) => M.computePressure(baseInput({ tireType, tireWidth, rimWidth: 30, wheel, riderWeight: 78, bikeWeight: 14, frontRatio: 0.485 }));
     assert.equal(run('maxxis_dhf_tough', 2.5, 'hope_fortus30').safeMax, 50, 'DHF 2.5 max 50 PSI under the 55 PSI Hope rim');
     assert.equal(run('maxxis_dhr2_exo', 2.6, 'dt_e1900').safeMax, 32, 'DT 2.6" limit 32 PSI under the 40 PSI tire');
@@ -173,6 +173,54 @@ test('Maxxis MTB tires', () => {
     assertNear(avg(run('maxxis_dissector_exo', 2.4, 'mtb')), avg(run('mtb_trail', 2.4, 'mtb')), 0.01, 'EXO = standard casing');
     assertNear(avg(run('maxxis_dissector_tough', 2.4, 'mtb')), avg(run('mtb_enduro', 2.4, 'mtb')), 0.01, 'EXO+ / DD / DH = reinforced');
     assertNear(avg(run('maxxis_aspen', 2.4, 'mtb')), avg(run('mtb_xc', 2.4, 'mtb')), 0.01, 'XC race tires = XC style');
+});
+
+// SRAM formula (axs.sram.com): 89 kg, 23 mm hookless rim. Road 28c rear 62.2 PSI, and on road
+// widths it stays close to the Giant model it replaces outside 25-32c.
+test('SRAM road and gravel model', () => {
+    const rear = (tireMm, extra = {}) => M.sramRearPressure({ tireMm, rimWidth: 23, totalWeight: 89, rimType: 'hookless', ...extra });
+    assertNear(rear(28), 62.2, 0.1, 'SRAM 28c rear');
+    assertNear(rear(28, { rimType: 'hooked' }) / rear(28), 1.03 / 0.955, 1e-9, 'Hooked rim factor');
+    assert.ok(rear(40, { diameter: 584 }) > rear(40), '650b needs more than 700c');
+    const avg = input => {
+        const r = M.computePressure(baseInput({ riderWeight: 78, bikeWeight: 11, rimWidth: 23, wheel: 'slr0', frontRatio: 0.5, ...input }));
+        return (r.front.target + r.rear.target) / 2;
+    };
+    const giant32 = avg({ tireWidth: 32 });
+    const sram32 = 0.97 * rear(32);
+    assertNear(giant32, sram32, 3, 'Giant and SRAM agree at 32c (within 6%)');
+    assertNear(avg({ tireType: 'conti_gp5000str', tireWidth: 35 }), 0.97 * rear(35), 1e-9, 'Road 35c uses SRAM, road style');
+    assertNear(avg({ tireType: 'conti_terra_speed', tireWidth: 40 }), 0.97 * 0.9 * rear(40), 1e-9, 'Gravel tire gets the gravel style');
+    assertNear(avg({ tireType: 'conti_terra_speed', tireWidth: 40, wheelSize: '584' }), 0.97 * 0.9 * rear(40, { diameter: 584 }), 1e-9, '650b');
+    const wide = M.computePressure(baseInput({ tireType: 'panaracer_gk_sk', tireWidth: 50, riderWeight: 50, rimWidth: 25, wheel: 'slr0' }));
+    assert.ok(wide.front.target < M.MIN_PRESSURE_PSI && wide.front.target >= M.MTB_MIN_PSI, 'Gravel can go below the road minimum');
+});
+
+test('Tire catalog by rim diameter', () => {
+    assert.deepEqual(M.tireWidthsFor('conti_terra_speed', 584), [35, 40], 'Terra Speed 650b');
+    assert.deepEqual(M.tireWidthsFor('panaracer_pari_moto', 622), [], 'Pari-Moto is 650b only');
+    assert.deepEqual(M.tireWidthsFor('cadex_race', 584), [], 'Other road tires are 700c only');
+    assert.equal(M.tireWidthsFor('schwalbe_one', 622), null, 'Unlisted road tire: any road width');
+    assert.deepEqual(M.tireWidthsFor('mtb_trail', 584), M.tireWidths.mtb_trail, 'Generic MTB tires fit 27.5"');
+    assert.equal(M.tireMaxFor('conti_terra_competition', 35, 'hooked'), 80, 'Terra Competition 35 hooked');
+    assert.equal(M.tireMaxFor('conti_terra_competition', 35, 'hookless'), 58, 'Terra Competition 35 hookless');
+    assert.equal(M.tireMaxFor('conti_terra_competition', 35, 'mtb'), 58, 'Unknown rim type gets the lower max');
+    assert.equal(M.tireMaxFor('maxxis_hr2_exo', 2.4, 'hooked', 584), 60, 'High Roller II 27.5x2.4');
+    assert.equal(M.tireMaxFor('maxxis_dhf_exo', 2.5, 'hooked', 584), 50, '27.5" DHF');
+    assert.ok(M.gravelTires.has('panaracer_gk_sk') && !M.gravelTires.has('conti_gp5000str'), 'Gravel groups');
+});
+
+test('MTB 27.5" and mullet', () => {
+    const input = { tireType: 'maxxis_dhf_exo', tireWidth: 2.5, rimWidth: 30, wheel: 'mtb', riderWeight: 78, bikeWeight: 14, frontRatio: 0.485 };
+    const r29 = M.computePressure(baseInput(input));
+    const r275 = M.computePressure(baseInput({ ...input, wheelSize: '584' }));
+    const mullet = M.computePressure(baseInput({ ...input, wheelSize: 'mullet' }));
+    const sizeInput = { tireMm: 2.5 * 25.4, rimWidth: 30, totalWeight: 92 };
+    const ratio = M.sramRearPressure({ ...sizeInput, diameter: 584 }) / M.sramRearPressure(sizeInput);
+    assertNear(r275.front.target / r29.front.target, ratio, 1e-9, '27.5" takes SRAM\'s size ratio');
+    assert.ok(ratio > 1.05 && ratio < 1.1, '27.5" about 8% more');
+    assertNear(mullet.front.target, r29.front.target, 1e-9, 'Mullet front is 29"');
+    assertNear(mullet.rear.target, r275.rear.target, 1e-9, 'Mullet rear is 27.5"');
 });
 
 test('MTB rear tire can differ from the front', () => {

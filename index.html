@@ -132,6 +132,10 @@
                         <input type="text" id="gRim" value="22.4" min="15" max="35" step="0.1" inputmode="decimal">
                     </div>
                 </div>
+                <div class="input-wrapper">
+                    <label class="input-label" for="gWheelSize">Wheel Size</label>
+                    <select id="gWheelSize"></select>
+                </div>
                 <div class="field-row">
                     <div class="input-wrapper">
                         <label class="input-label" for="gTire" id="gTireLabel">Tire Model</label>
@@ -259,22 +263,24 @@
                     </div>
 
                     <div class="input-wrapper">
+                        <label class="input-label" for="wheelSize">Wheel Size</label>
+                        <select id="wheelSize">
+                            <option value="622" selected>700c</option>
+                            <option value="584">650b</option>
+                            <option value="mullet">Mullet</option>
+                        </select>
+                    </div>
+
+                    <div class="input-wrapper">
                         <label class="input-label" for="tireType" id="tireTypeLabel">Tire Model</label>
                         <select id="tireType">
-                            <optgroup label="Panaracer">
-                                <option value="panaracer_gravelking_slick">Gravelking Slick TLC (32c)</option>
-                                <option value="panaracer_agilest">Agilest TLR</option>
-                            </optgroup>
+                            <!-- Maxxis, Continental and Panaracer groups are added from js/tires.js. -->
                             <optgroup label="CADEX / Giant">
                                 <option value="cadex_race" selected>CADEX Race GC</option>
                                 <option value="cadex_classics">CADEX Classics</option>
                                 <option value="giant_gavia_course">Giant Gavia Course (0/1)</option>
                                 <option value="giant_gavia_fondo">Giant Gavia Fondo (0/1)</option>
                                 <option value="giant_gavia_ac">Giant Gavia AC (All Cond)</option>
-                            </optgroup>
-                            <optgroup label="Continental">
-                                <option value="conti_gp5000str">GP5000 S TR</option>
-                                <option value="conti_gp5000astr">GP5000 AS TR</option>
                             </optgroup>
                             <optgroup label="Schwalbe">
                                 <option value="schwalbe_proone">Pro One TLE</option>
@@ -300,47 +306,13 @@
                                 <option value="mtb_trail">Trail tire (standard casing)</option>
                                 <option value="mtb_enduro">Enduro tire (reinforced casing)</option>
                             </optgroup>
-                            <optgroup label="Maxxis (MTB 29&quot;)">
-                                <option value="maxxis_dhf_exo">Minion DHF EXO</option>
-                                <option value="maxxis_dhf_tough">Minion DHF EXO+ / DD / DH</option>
-                                <option value="maxxis_dhr2_exo">Minion DHR II EXO</option>
-                                <option value="maxxis_dhr2_tough">Minion DHR II EXO+ / DD / DH</option>
-                                <option value="maxxis_assegai_exo">Assegai EXO</option>
-                                <option value="maxxis_assegai_tough">Assegai EXO+ / DD / DH</option>
-                                <option value="maxxis_dissector_exo">Dissector EXO</option>
-                                <option value="maxxis_dissector_tough">Dissector EXO+ / DD / DH</option>
-                                <option value="maxxis_hr3_tough">High Roller III EXO+ / DD / DH</option>
-                                <option value="maxxis_aggressor_exo">Aggressor EXO</option>
-                                <option value="maxxis_aggressor_dd">Aggressor DoubleDown</option>
-                                <option value="maxxis_shorty_exo">Shorty EXO</option>
-                                <option value="maxxis_shorty_tough">Shorty DD / DH</option>
-                                <option value="maxxis_rekon_exo">Rekon EXO</option>
-                                <option value="maxxis_rekon_exoplus">Rekon EXO+</option>
-                                <option value="maxxis_forekaster_exo">Forekaster EXO</option>
-                                <option value="maxxis_forekaster_exoplus">Forekaster EXO+</option>
-                                <option value="maxxis_rekon_race">Rekon Race (XC)</option>
-                                <option value="maxxis_aspen">Aspen (XC)</option>
-                                <option value="maxxis_ikon">Ikon (XC)</option>
-                                <option value="maxxis_ardent_race">Ardent Race (XC)</option>
-                            </optgroup>
                         </select>
                     </div>
 
                     <div class="input-wrapper">
                         <label class="input-label" for="tireWidth" id="tireWidthLabel">Tire Width</label>
-                        <select id="tireWidth">
-                            <option value="25">25c (Min for Hookless)</option>
-                            <option value="28" selected>28c (Recommended)</option>
-                            <option value="30">30c</option>
-                            <option value="32">32c (Comfort)</option>
-                            <option value="2.2">2.2"</option>
-                            <option value="2.25">2.25"</option>
-                            <option value="2.3">2.3"</option>
-                            <option value="2.35">2.35"</option>
-                            <option value="2.4">2.4"</option>
-                            <option value="2.5">2.5"</option>
-                            <option value="2.6">2.6"</option>
-                        </select>
+                        <!-- Options are made from the widths of all tires (app.js). -->
+                        <select id="tireWidth"></select>
                     </div>
 
                     <!-- MTB only: the rear tire is often a different model. Options are copied from the MTB tires and widths. -->

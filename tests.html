@@ -254,6 +254,28 @@
             widthButtons().find(i => i.value === '30').click();
             check('Tapping a width button sets the width', $('tireWidth').value === '30' && widthButtons().find(i => i.checked)?.value === '30', $('tireWidth').value);
             setValue('tireWidth', '28', 'change');
+
+            // Wheel size: named for the bike type, and only tires made in that size are offered.
+            const sizes = () => Array.from($('wheelSize').options).filter(o => !o.disabled).map(o => o.textContent).join(',');
+            const offered = (select, key) => !$(select).querySelector(`option[value="${key}"]`).disabled;
+            doc.querySelector('#kindMenu [data-kind="road"]').click();
+            check('Road offers 700c and 650b wheels, no mullet', sizes() === '700c,650b', sizes());
+            setValue('wheelSize', '584', 'change');
+            check('650b offers only tires made in 650b',
+                offered('tireType', 'panaracer_pari_moto') && !offered('tireType', 'cadex_race') && !$('tireType').selectedOptions[0].disabled, $('tireType').value);
+            setValue('tireType', 'conti_terra_speed', 'change');
+            check('Terra Speed on 650b offers 35 and 40 mm', enabledWidths() === '35,40', enabledWidths());
+            setValue('wheelSize', '622', 'change');
+            check('Terra Speed on 700c offers 35, 40 and 45 mm', enabledWidths() === '35,40,45', enabledWidths());
+            doc.querySelector('#kindMenu [data-kind="mtb"]').click();
+            settle(win);
+            check('MTB names the wheel sizes 29", 27.5" and Mullet', sizes() === '29",27.5",Mullet', sizes());
+            const front29 = $('frontPSI').textContent, rear29 = num('rearPSI');
+            setValue('wheelSize', 'mullet', 'change');
+            check('Mullet keeps the 29" front and raises the 27.5" rear, whose menu has 27.5" tires',
+                $('frontPSI').textContent === front29 && num('rearPSI') > rear29 && offered('rearTireType', 'panaracer_pandura') && !offered('tireType', 'panaracer_pandura'),
+                `${front29} -> ${$('frontPSI').textContent}, ${rear29} -> ${num('rearPSI')}`);
+            setValue('wheelSize', '622', 'change');
         }
 
         const STORE_SLOT = 'bike-pressure-settings-v1:test';
@@ -402,14 +424,15 @@
             doc.getElementById('gName').value = 'Trail Bike';
             change(win, 'gWeight', '15.5', 'input');
             change(win, 'gRearTire', 'maxxis_assegai_exo', 'change');
+            change(win, 'gWheelSize', '584', 'change');
             click('gSave');
             const [trailId, trail] = garageBikes().find(([, b]) => b.name === 'Trail Bike') ?? [];
             check('Garage saves the bike with its own rear tire',
-                trail?.weight === 15.5 && trail.defaultRearTire === 'maxxis_assegai_exo' && trail.defaultRearTireWidth === 2.5
+                trail?.weight === 15.5 && trail.defaultRearTire === 'maxxis_assegai_exo' && trail.defaultRearTireWidth === 2.5 && trail.wheelSize === '584'
                 && listed() === before + 1 && !!doc.querySelector(`#bikeSelect option[value="${trailId}"]`));
             const trailCard = doc.querySelector(`#garageBikes button[data-id="${trailId}"]`)?.textContent ?? '';
             check('The Garage card shows the bike\'s setup',
-                ['MTB', 'Weight15.5 kg', 'WheelsetHope Fortus 30', 'Front tireMinion DHF EXO+', 'Rear tireAssegai EXO 2.5"', 'Weight split'].every(part => trailCard.includes(part)), trailCard);
+                ['MTB', 'Weight15.5 kg', 'WheelsetHope Fortus 30', 'Wheel size27.5"', 'Front tireMinion DHF EXO+', 'Rear tireAssegai EXO 2.5"', 'Weight split'].every(part => trailCard.includes(part)), trailCard);
             // Saved while the calculator shows Road: the new MTB bike must stay out of the Road list.
             const trailOption = doc.querySelector(`#bikeSelect option[value="${trailId}"]`);
             check('A new MTB bike is not offered while Road is in use',

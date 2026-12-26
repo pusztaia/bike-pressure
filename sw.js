@@ -5,7 +5,7 @@
 // refreshes the cache; offline (or on a very slow connection) the cached
 // copy is served. The cache therefore never needs a manual version bump.
 
-const CACHE_NAME = 'bike-pressure-v7';
+const CACHE_NAME = 'bike-pressure-v8';
 
 // How long to wait for the network before falling back to the cache.
 const NETWORK_TIMEOUT_MS = 3000;
@@ -15,6 +15,7 @@ const STATIC_ASSETS = [
     './index.html',
     './css/style.css',
     './js/model.js',
+    './js/tires.js',
     './js/chart.js',
     './js/app.js',
     './manifest.json',
