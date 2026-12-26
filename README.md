@@ -261,6 +261,8 @@ The page is optimized for both iPhone 16 Pro Max and iPhone 13 mini:
 - Decimal inputs accept both `,` and `.` (needed for locales like Hungarian, where the iOS numeric keypad only shows a comma)
 - Larger touch targets
 - Simplified mobile pressure result layout
+- Phones: a floating bar shows the front and rear pump values while you change settings (tap it to jump to the result); it hides while the result is on screen
+- iPad portrait and wider: settings and result side by side
 - Fewer chart ticks on narrow screens
 - Chart redraws on resize and orientation changes
 - Pinch zoom stays enabled for accessibility
@@ -331,7 +333,7 @@ Run everything at once (unit tests, then the browser tests in headless Chrome or
 ```sh
 python tools/run_tests.py
 # unit: PASS 18/18
-# browser: PASS 86/86
+# browser: PASS 89/89
 ```
 
 ### CLI Tests (Node.js)

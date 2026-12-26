@@ -411,7 +411,8 @@ export function updateTireWidths(tireId = 'tireType', widthId = 'tireWidth', dia
         option.disabled = !ok;
         option.hidden = !ok;
     });
-    if (widthSelect.selectedOptions[0]?.disabled) {
+    // Also when nothing is chosen, e.g. the rear width of a bike that had no rear tire.
+    if (!widthSelect.selectedOptions[0] || widthSelect.selectedOptions[0].disabled) {
         widthSelect.value = String([28, 2.4].find(w => allowed.includes(w)) ?? allowed[0]);
     }
 }
@@ -461,6 +462,9 @@ export function openGarage(open = true) {
     $g('garageView').hidden = !open;
     document.querySelector('.main-grid').hidden = open;
     $g('bikePickerRow').hidden = open;
+    // The calculator's bike title and badges would name another bike than the one edited.
+    $g('bikeTitle').hidden = open;
+    document.querySelector('.badge-container').hidden = open;
     $g('safetyBox').hidden = open;
     $g('garageButton').setAttribute('aria-pressed', String(open));
     if (open) showGarageList();
@@ -730,6 +734,7 @@ export function runPressureCalculation() {
         outsideElem.textContent = outside.toFixed(1);
         outsideElem.classList.toggle('limit-warning', wheel.hitLimit);
         document.getElementById(side.toLowerCase() + 'Bar').textContent = 'PSI / ' + (outside / PSI_PER_BAR).toFixed(2) + ' bar';
+        document.getElementById('bar' + side).textContent = garage.toFixed(1);
         const pump = document.getElementById('inflation' + side + 'PSI');
         if (pump.textContent !== garage.toFixed(1)) {
             pump.textContent = garage.toFixed(1);
@@ -827,7 +832,8 @@ function buildTireMenus() {
     TIRE_GROUPS.forEach(group => {
         const optgroup = Object.assign(document.createElement('optgroup'), { label: group.label });
         group.tires.forEach(([value, name]) => {
-            optgroup.append(new Option(name, value));
+            // The brand stays in the name, since the closed menu and the cards show no group label.
+            optgroup.append(new Option(`${group.label.split(' ')[0]} ${name}`, value));
             [...tireWidthsFor(value, 622), ...tireWidthsFor(value, 584)].forEach(w => widths.add(w));
         });
         tireSelect.insertBefore(optgroup, group.mtb ? null : mtbGeneric);
@@ -931,6 +937,9 @@ export function initApp() {
     });
     ['wheelSize', 'gWheelSize', 'tireWidth', 'rearTireWidth', 'gTireWidth', 'gRearWidth'].forEach(id => segmented($g(id)));
     ['weightDistroProfile', 'gDistro'].forEach(id => segmented($g(id), true));
+    segmented($g('gKind'));
+    // The result bar hides while the result itself is on screen.
+    new IntersectionObserver(([entry]) => $g('resultBar').classList.toggle('off', entry.isIntersecting)).observe($g('results'));
     $g('garageButton').addEventListener('click', () => openGarage($g('garageView').hidden));
     $g('garageDone').addEventListener('click', () => {
         openGarage(false);

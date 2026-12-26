@@ -228,8 +228,16 @@
                 && $('rimWidth').value === '30' && $('utilizationLimit').textContent === 'Tire max limit: 50 PSI',
                 $('utilizationLimit').textContent);
 
+            check('The result bar shows the pump values',
+                $('barFront').textContent === $('inflationFrontPSI').textContent && $('barRear').textContent === $('inflationRearPSI').textContent,
+                `${$('barFront').textContent} / ${$('barRear').textContent}`);
             setValue('riderWeight', '77.5');
             setValue('bikeSelect', 'mtb_generic', 'change');
+            // The generic MTB has no rear tire, so its rear width is empty until a rear tire is chosen.
+            setValue('rearTireType', 'maxxis_shorty_exo', 'change');
+            check('A rear tire chosen on a bike without one gets a width and a pressure',
+                $('rearTireWidth').value === '2.4' && Number.isFinite(num('inflationRearPSI')), `${$('rearTireWidth').value} / ${$('inflationRearPSI').textContent}`);
+            setValue('rearTireType', '', 'change');
             const enabledWidths = () => Array.from($('tireWidth').options).filter(o => !o.disabled).map(o => o.value).join(',');
             check('MTB offers 2.2–2.6" widths only', enabledWidths() === '2.2,2.3,2.4,2.5,2.6', enabledWidths());
             setValue('tireType', 'maxxis_assegai_exo', 'change');
@@ -415,6 +423,8 @@
             click('garageButton');
             check('Garage opens in place of the calculator and lists the saved bikes',
                 !doc.getElementById('garageView').hidden && doc.querySelector('.main-grid').hidden && doc.getElementById('bikePickerRow').hidden && listed() === before, `${listed()} / ${before}`);
+            check('The Garage hides the calculator\'s bike title and badges',
+                doc.getElementById('bikeTitle').hidden && doc.querySelector('.badge-container').hidden);
             const builtInCards = doc.querySelectorAll('#garageBuiltIn button').length;
             check('Garage shows every built-in bike as a card', builtInCards === doc.querySelectorAll('#bikeSelect option').length - doc.querySelectorAll('#bikeSelect optgroup.my-bikes option').length && builtInCards > 0, String(builtInCards));
             doc.querySelector('#garageBuiltIn button[data-template="giant_trance_x29"]').click(); settle(win);
@@ -432,7 +442,7 @@
                 && listed() === before + 1 && !!doc.querySelector(`#bikeSelect option[value="${trailId}"]`));
             const trailCard = doc.querySelector(`#garageBikes button[data-id="${trailId}"]`)?.textContent ?? '';
             check('The Garage card shows the bike\'s setup',
-                ['MTB', 'Weight15.5 kg', 'WheelsetHope Fortus 30', 'Wheel size27.5"', 'Front tireMinion DHF EXO+', 'Rear tireAssegai EXO 2.5"', 'Weight split'].every(part => trailCard.includes(part)), trailCard);
+                ['MTB', 'Weight15.5 kg', 'WheelsetHope Fortus 30', 'Wheel size27.5"', 'Front tireMaxxis Minion DHF EXO+', 'Rear tireMaxxis Assegai EXO 2.5"', 'Weight split'].every(part => trailCard.includes(part)), trailCard);
             // Saved while the calculator shows Road: the new MTB bike must stay out of the Road list.
             const trailOption = doc.querySelector(`#bikeSelect option[value="${trailId}"]`);
             check('A new MTB bike is not offered while Road is in use',

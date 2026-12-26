@@ -148,7 +148,7 @@ button.kind-button:hover { background: var(--surface-3); }
 .garage { margin: 0 auto var(--gap); }
 /* The bike cards use the full width; the forms stay at a readable width. */
 #garageEditor, #garageDone { max-width: 640px; }
-.garage[hidden], .garage [hidden], .main-grid[hidden], .warning-box[hidden] { display: none; }
+.garage[hidden], .garage [hidden], .main-grid[hidden], .warning-box[hidden], .badge-container[hidden] { display: none; }
 .garage h2 { font-size: inherit; font-weight: inherit; outline: none; }
 .garage-bikes { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; margin-bottom: 18px; }
 .garage-bikes li { display: flex; }
@@ -198,10 +198,30 @@ h1 {
 
 /* ---------- LAYOUT ---------- */
 .main-grid { display: grid; grid-template-columns: 1fr; gap: var(--gap); align-items: start; }
-/* Mobile: bike, settings, then the result (the sticky bar shows it while editing) */
+/* Phones: bike, settings, then the result (the result bar shows it while editing).
+   iPad portrait and wider: settings and result side by side. */
+@media (min-width: 768px) {
+    .main-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+    .results-panel { position: sticky; top: 20px; }
+}
 @media (min-width: 900px) {
     .main-grid { grid-template-columns: 400px 1fr; gap: 24px; }
-    .results-panel { position: sticky; top: 20px; }
+}
+
+/* Phones: a floating bar with the pump values, a link to the result. */
+.result-bar { display: none; }
+@media (max-width: 767px) {
+    .result-bar {
+        position: fixed; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 20;
+        display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 52px; padding: 8px 18px;
+        background: var(--surface-3); border: 1px solid var(--border-strong); border-radius: 999px; box-shadow: 0 12px 30px var(--shadow);
+        color: var(--text-muted); text-decoration: none; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums;
+        transition: opacity 0.2s var(--ease), transform 0.2s var(--ease), visibility 0.2s;
+    }
+    .result-bar strong { margin-left: 4px; font-size: 20px; font-weight: 800; color: var(--text); }
+    .result-bar .front strong { color: var(--accent); }
+    .result-bar .rear strong { color: var(--rear); }
+    .result-bar.off { opacity: 0; transform: translateY(16px); visibility: hidden; }
 }
 
 .panel {
@@ -430,7 +450,7 @@ button:active { transform: scale(0.98); }
 .stat { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; }
 .stat-label { font-size: 13px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; }
 .stat-value { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.stat-sub { margin-top: 6px; font-size: 12px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+.stat-sub { text-wrap: balance; margin-top: 6px; font-size: 12px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
 .meter { height: 4px; margin-top: 8px; background: var(--surface-3); border-radius: 999px; overflow: hidden; }
 .meter-fill { height: 100%; width: calc(var(--util, 0) * 1%); max-width: 100%; background: var(--ok); border-radius: inherit; transition: width 0.3s var(--ease), background 0.3s var(--ease); }
 .meter-fill.high { background: var(--warn); }

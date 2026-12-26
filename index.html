@@ -188,21 +188,7 @@
                             <span class="tooltip-text">Here you can set the geometry of the frame and wheels. Hookless (beadless) rims have a strict pressure limit (max 5 bar).</span>
                         </div>
                     </div>
-                    
 
-                    <!-- Saves the bike fields of this form (weight, wheel, rim, tire, width, split) under a name. -->
-                    <div class="btn-group bike-actions">
-                        <button id="saveBikeButton" class="btn-reset" type="button" aria-expanded="false" aria-controls="saveBikeRow">Save as bike</button>
-                        <button id="deleteBikeButton" class="btn-reset" type="button" hidden>Delete bike</button>
-                    </div>
-                    <div class="field-row save-bike-row" id="saveBikeRow" hidden>
-                        <div class="input-wrapper">
-                            <label class="input-label" for="bikeName">Bike name</label>
-                            <input type="text" id="bikeName" maxlength="40" autocomplete="off" placeholder="e.g. Enduro Hope">
-                        </div>
-                        <button id="saveBikeConfirm" type="button" class="btn-primary">Save</button>
-                    </div>
-                    
                     <div class="input-wrapper">
                         <label class="input-label" for="bikeWeight">Bike Weight (kg)</label>
                         <input type="text" id="bikeWeight" value="7.6" min="5" max="25" step="0.1" inputmode="decimal">
@@ -400,6 +386,18 @@
                     </div>
                 </div>
 
+                <!-- Saves the bike fields of this form (weight, wheel, rim, tire, width, split) under a name. -->
+                <div class="btn-group bike-actions">
+                    <button id="saveBikeButton" class="btn-reset" type="button" aria-expanded="false" aria-controls="saveBikeRow">Save as bike</button>
+                    <button id="deleteBikeButton" class="btn-reset" type="button" hidden>Delete bike</button>
+                </div>
+                <div class="field-row save-bike-row" id="saveBikeRow" hidden>
+                    <div class="input-wrapper">
+                        <label class="input-label" for="bikeName">Bike name</label>
+                        <input type="text" id="bikeName" maxlength="40" autocomplete="off" placeholder="e.g. Enduro Hope">
+                    </div>
+                    <button id="saveBikeConfirm" type="button" class="btn-primary">Save</button>
+                </div>
                 <div class="btn-group">
                     <button id="resetButton" class="btn-reset" type="button">Reset to defaults</button>
                 </div>
@@ -471,6 +469,14 @@
                     </div>
                 </div>
             </section>
+
+            <!-- Phones: the pump values stay in view while settings change; hidden while the result is on screen. -->
+            <a href="#results" class="result-bar" id="resultBar">
+                <span class="result-bar-label">Pump</span>
+                <span class="result-bar-wheel front">Front <strong id="barFront">--</strong></span>
+                <span class="result-bar-wheel rear">Rear <strong id="barRear">--</strong></span>
+                <span class="result-bar-label">PSI</span>
+            </a>
         </div>
 
         <aside id="safetyBox" class="warning-box">
