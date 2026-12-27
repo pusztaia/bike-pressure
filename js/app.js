@@ -515,7 +515,10 @@ function openBikeSheet() {
     const select = $g('bikeSelect');
     const list = $g('bikeSheetList');
     list.replaceChildren();
-    const groups = Array.from(select.querySelectorAll('optgroup')).filter(g => !g.hidden);
+    // All own bikes are offered, also those of the other type (picking one switches the type);
+    // built-in bikes only of the type in use.
+    const mine = group => group.classList.contains('my-bikes');
+    const groups = Array.from(select.querySelectorAll('optgroup')).filter(g => !g.hidden || mine(g));
     groups.forEach(group => {
         if (groups.length > 1) {
             const heading = document.createElement('div');
@@ -523,7 +526,7 @@ function openBikeSheet() {
             heading.textContent = group.label;
             list.append(heading);
         }
-        Array.from(group.children).filter(o => !o.disabled).forEach(option => {
+        Array.from(group.children).filter(o => !o.disabled || mine(group)).forEach(option => {
             const button = document.createElement('button');
             button.type = 'button';
             button.className = 'sheet-option';
@@ -534,7 +537,8 @@ function openBikeSheet() {
             name.textContent = option.textContent;
             const info = document.createElement('small');
             const bike = bikes[option.value] ?? myBikes[option.value];
-            info.textContent = bike ? bikeSummary(bike) : '';
+            const otherKind = option.disabled ? (bikeKindOf(option.value) === 'mtb' ? 'MTB · ' : 'Road · ') : '';
+            info.textContent = bike ? otherKind + bikeSummary(bike) : '';
             button.append(name, info);
             if (selected) button.insertAdjacentHTML('beforeend', '<span class="sheet-check" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>');
             list.append(button);
@@ -549,6 +553,8 @@ function pickBike(id) {
     $g('bikeSheet').close();
     $g('bikePicker').focus();
     if (id === select.value) return;
+    // A bike of the other type switches the calculator to that type first.
+    if (select.querySelector(`option[value="${CSS.escape(id)}"]`)?.disabled) setBikeKind(bikeKindOf(id));
     select.value = id;
     // The same event as picking from the old menu: loads the bike and saves the choice.
     select.dispatchEvent(new Event('change', { bubbles: true }));

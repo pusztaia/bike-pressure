@@ -62,7 +62,7 @@ Values outside these ranges are highlighted and clamped to the nearest limit. An
 
 ### Choosing a bike
 
-*Select Bike* sits at the top of the page, above the result. Tapping it opens a sheet with the bikes of the current type (Road or MTB), each with its weight and tires; your own bikes come first and the current one is marked.
+*Select Bike* sits at the top of the page, above the result. Tapping it opens a sheet with all your own bikes and the built-in bikes of the current type (Road or MTB), each with its weight and tires; your own bikes come first and the current one is marked. An own bike of the other type is marked "MTB" or "Road", and picking it switches the type.
 
 ### My bikes
 
@@ -333,7 +333,7 @@ Run everything at once (unit tests, then the browser tests in headless Chrome or
 ```sh
 python tools/run_tests.py
 # unit: PASS 18/18
-# browser: PASS 89/89
+# browser: PASS 91/91
 ```
 
 ### CLI Tests (Node.js)

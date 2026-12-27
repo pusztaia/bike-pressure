@@ -448,6 +448,20 @@
             check('A new MTB bike is not offered while Road is in use',
                 doc.getElementById('kindLabel').textContent === 'Road' && trailOption?.disabled && trailOption.hidden,
                 `${doc.getElementById('kindLabel').textContent} disabled=${trailOption?.disabled}`);
+            // ...but the bike sheet offers every own bike, and picking one switches the type.
+            const [roadBike, roadWidth] = [v('bikeSelect'), v('tireWidth')];
+            click('bikePicker');
+            const trailButton = doc.querySelector(`#bikeSheetList [data-id="${trailId}"]`);
+            check('The bike sheet offers own bikes of the other type too',
+                !!trailButton && trailButton.textContent.includes('MTB · ') && !doc.querySelector('#bikeSheetList [data-id="giant_trance_x29"]'),
+                trailButton?.textContent ?? 'missing');
+            trailButton?.click(); settle(win);
+            check('Picking a bike of the other type switches the type and loads the bike',
+                v('bikeSelect') === trailId && doc.getElementById('kindLabel').textContent === 'MTB' && v('tireType') === 'maxxis_dhf_tough' && v('wheelSize') === '584',
+                `${v('bikeSelect')} ${doc.getElementById('kindLabel').textContent} ${v('tireType')} ${v('wheelSize')}`);
+            doc.querySelector('#kindMenu [data-kind="road"]').click();
+            change(win, 'bikeSelect', roadBike, 'change');
+            change(win, 'tireWidth', roadWidth, 'change');
 
             // A second copy may not take a name another bike has.
             doc.querySelector('#garageBuiltIn button[data-template="giant_trance_x29"]').click(); settle(win);
