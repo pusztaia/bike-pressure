@@ -78,6 +78,9 @@
         // The app batches recalculation into requestAnimationFrame, which headless
         // browsers may never fire for an iframe; run the pending update directly.
         const settle = win => win.runPressureCalculation();
+        // The Road / MTB switch above the bike picker.
+        const pickKind = (doc, kind) => doc.querySelector(`input[name="bikeKind"][value="${kind}"]`).click();
+        const kindOf = doc => doc.querySelector('input[name="bikeKind"]:checked')?.value;
 
         function testUi(win) {
             const doc = win.document;
@@ -174,27 +177,21 @@
                 !!($('bikePicker').compareDocumentPosition($('results')) & win.Node.DOCUMENT_POSITION_FOLLOWING));
 
             // Bike type picker: MTB shows only MTB bikes, wheels and tires.
-            $('kindButton').click();
-            check('Bike type button opens the menu', !$('kindMenu').hidden && $('kindButton').getAttribute('aria-expanded') === 'true');
-            doc.querySelector('#kindMenu [data-kind="mtb"]').click();
+            check('The type switch starts on Road and sits above the bike picker', kindOf(doc) === 'road'
+                && !!(doc.querySelector('.kind-switch').compareDocumentPosition($('bikePicker')) & win.Node.DOCUMENT_POSITION_FOLLOWING));
+            pickKind(doc, 'mtb');
             settle(win);
             const enabled = id => Array.from($(id).options).filter(o => !o.disabled).map(o => o.value);
-            const shownIcon = () => Array.from(doc.querySelectorAll('#kindButton .kind-icon')).filter(i => win.getComputedStyle(i).display !== 'none').map(i => i.dataset.kind).join();
-            check('The type button shows the MTB icon only', shownIcon() === 'mtb', shownIcon());
-            check('Picking MTB switches to an MTB bike and closes the menu',
-                $('bikeSelect').value === 'mtb_generic' && $('kindLabel').textContent === 'MTB' && $('kindMenu').hidden, $('bikeSelect').value);
+            check('Picking MTB switches to an MTB bike', $('bikeSelect').value === 'mtb_generic' && kindOf(doc) === 'mtb', $('bikeSelect').value);
             check('MTB hides road bikes, wheels and tires',
                 !enabled('bikeSelect').includes('tcr2025') && !enabled('wheelSelect').includes('slr0') && !enabled('tireType').includes('cadex_race')
                 && enabled('tireType').includes('mtb_trail'));
-            $('kindButton').click();
-            doc.querySelector('#kindMenu [data-kind="road"]').click();
+            pickKind(doc, 'road');
             settle(win);
-            check('The type button shows the road icon only', shownIcon() === 'road', shownIcon());
             check('Picking Road switches back to a road bike and hides the rear tire', $('bikeSelect').value === 'tcr2025' && enabled('wheelSelect').includes('slr0') && !enabled('wheelSelect').includes('mtb')
                 && $('rearTireRow').hidden && $('rearWidthRow').hidden && $('rearTireType').value === '');
 
-            $('kindButton').click();
-            doc.querySelector('#kindMenu [data-kind="mtb"]').click();
+            pickKind(doc, 'mtb');
             settle(win);
             setValue('bikeSelect', 'giant_talon29', 'change');
             check('Talon uses DT Swiss E 1900 and Rekon Race 2.4"',
@@ -266,16 +263,23 @@
             // Wheel size: named for the bike type, and only tires made in that size are offered.
             const sizes = () => Array.from($('wheelSize').options).filter(o => !o.disabled).map(o => o.textContent).join(',');
             const offered = (select, key) => !$(select).querySelector(`option[value="${key}"]`).disabled;
-            doc.querySelector('#kindMenu [data-kind="road"]').click();
+            pickKind(doc, 'road');
             check('Road offers 700c and 650b wheels, no mullet', sizes() === '700c,650b', sizes());
+            check('Road offers road tires only', offered('tireType', 'conti_gp5000str') && !offered('tireType', 'conti_terra_speed') && !offered('tireType', 'maxxis_dhf_exo'));
+            pickKind(doc, 'gravel');
+            settle(win);
+            check('Gravel switches to the gravel bike, with gravel tires and road wheels',
+                $('bikeSelect').value === 'gravel_generic' && $('tireType').value === 'conti_terra_speed' && $('tireWidth').value === '40'
+                && offered('wheelSelect', 'dtc1800') && !offered('wheelSelect', 'mtb') && !offered('tireType', 'conti_gp5000str') && $('rearTireRow').hidden && sizes() === '700c,650b',
+                `${$('bikeSelect').value} ${$('tireType').value} ${$('tireWidth').value} ${sizes()}`);
             setValue('wheelSize', '584', 'change');
             check('650b offers only tires made in 650b',
-                offered('tireType', 'panaracer_pari_moto') && !offered('tireType', 'cadex_race') && !$('tireType').selectedOptions[0].disabled, $('tireType').value);
+                offered('tireType', 'panaracer_pari_moto') && !offered('tireType', 'panaracer_gk_zx') && !$('tireType').selectedOptions[0].disabled, $('tireType').value);
             setValue('tireType', 'conti_terra_speed', 'change');
             check('Terra Speed on 650b offers 35 and 40 mm', enabledWidths() === '35,40', enabledWidths());
             setValue('wheelSize', '622', 'change');
             check('Terra Speed on 700c offers 35, 40 and 45 mm', enabledWidths() === '35,40,45', enabledWidths());
-            doc.querySelector('#kindMenu [data-kind="mtb"]').click();
+            pickKind(doc, 'mtb');
             settle(win);
             check('MTB names the wheel sizes 29", 27.5" and Mullet', sizes() === '29",27.5",Mullet', sizes());
             const front29 = $('frontPSI').textContent, rear29 = num('rearPSI');
@@ -446,8 +450,8 @@
             // Saved while the calculator shows Road: the new MTB bike must stay out of the Road list.
             const trailOption = doc.querySelector(`#bikeSelect option[value="${trailId}"]`);
             check('A new MTB bike is not offered while Road is in use',
-                doc.getElementById('kindLabel').textContent === 'Road' && trailOption?.disabled && trailOption.hidden,
-                `${doc.getElementById('kindLabel').textContent} disabled=${trailOption?.disabled}`);
+                kindOf(doc) === 'road' && trailOption?.disabled && trailOption.hidden,
+                `${kindOf(doc)} disabled=${trailOption?.disabled}`);
             // ...but the bike sheet offers every own bike, and picking one switches the type.
             const [roadBike, roadWidth] = [v('bikeSelect'), v('tireWidth')];
             click('bikePicker');
@@ -457,9 +461,9 @@
                 trailButton?.textContent ?? 'missing');
             trailButton?.click(); settle(win);
             check('Picking a bike of the other type switches the type and loads the bike',
-                v('bikeSelect') === trailId && doc.getElementById('kindLabel').textContent === 'MTB' && v('tireType') === 'maxxis_dhf_tough' && v('wheelSize') === '584',
-                `${v('bikeSelect')} ${doc.getElementById('kindLabel').textContent} ${v('tireType')} ${v('wheelSize')}`);
-            doc.querySelector('#kindMenu [data-kind="road"]').click();
+                v('bikeSelect') === trailId && kindOf(doc) === 'mtb' && v('tireType') === 'maxxis_dhf_tough' && v('wheelSize') === '584',
+                `${v('bikeSelect')} ${kindOf(doc)} ${v('tireType')} ${v('wheelSize')}`);
+            pickKind(doc, 'road');
             change(win, 'bikeSelect', roadBike, 'change');
             change(win, 'tireWidth', roadWidth, 'change');
 
@@ -475,6 +479,9 @@
             const openBike = id => doc.querySelector(`#garageBikes button[data-id="${id}"]`).click();
             openBike(trailId);
             doc.getElementById('gName').value = 'Road Bike';
+            change(win, 'gKind', 'gravel', 'change');
+            check('Gravel in the Garage offers gravel tires and road wheels, without a rear tire',
+                PressureModel.gravelTires.has(v('gTire')) && !PressureModel.wheelsets[v('gWheel')]?.mtb && doc.getElementById('gRearRow').hidden, v('gTire'));
             change(win, 'gKind', 'road', 'change');
             check('Switching to Road offers road wheels and tires only, without a rear tire',
                 !PressureModel.wheelsets[v('gWheel')]?.mtb && !(v('gTire') in PressureModel.mtbStyleFactor) && doc.getElementById('gRearRow').hidden && v('gRearTire') === '');

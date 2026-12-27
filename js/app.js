@@ -12,7 +12,8 @@ import {
     PSI_PER_BAR,
     clamp,
     computePressure,
-    mtbStyleFactor
+    mtbStyleFactor,
+    gravelTires
 } from './model.js';
 import { TIRE_GROUPS } from './tires.js';
 
@@ -214,7 +215,8 @@ function renderMyBikes() {
     }
     if (current in bikes || current in myBikes) select.value = current;
     // The new options must follow the type in use too (the selected bike is always of that type).
-    showKind(select, bikeKindOf(select.value), key => bikeKindOf(key) === 'mtb');
+    const kind = bikeKindOf(select.value);
+    showKind(select, key => bikeKindOf(key) === kind);
     document.getElementById('deleteBikeButton').hidden = !(select.value in myBikes);
 }
 
@@ -303,15 +305,18 @@ export function deleteMyBike(id = document.getElementById('bikeSelect').value) {
 }
 
 // Bike type (Road / MTB): the bike, wheel and tire menus show only that type.
+// Bike type (Road / Gravel / MTB) comes from the tire: MTB tires, the gravel groups of tires.js, the rest road.
 const isMtbTire = tire => tire in mtbStyleFactor;
-const bikeKindOf = key => (isMtbTire((bikes[key] ?? myBikes[key])?.defaultTire) ? 'mtb' : 'road');
+const tireKind = tire => (isMtbTire(tire) ? 'mtb' : gravelTires.has(tire) ? 'gravel' : 'road');
+const bikeKindOf = key => tireKind((bikes[key] ?? myBikes[key])?.defaultTire);
+const KIND_LABELS = { road: 'Road', gravel: 'Gravel', mtb: 'MTB' };
 
 const isMtbWheel = key => !!wheelsets[key]?.mtb;
 
-// Shows only the options of one bike type that pass `fits` (and the groups that still have some).
-function showKind(select, kind, isMtbOption, fits = () => true) {
+// Shows only the options that pass `fits` (and the groups that still have some).
+function showKind(select, fits) {
     Array.from(select.options).forEach(option => {
-        const ok = (kind === 'mtb') === isMtbOption(option.value) && fits(option.value);
+        const ok = fits(option.value);
         option.hidden = !ok;
         option.disabled = !ok;
     });
@@ -323,9 +328,11 @@ function showKind(select, kind, isMtbOption, fits = () => true) {
 // Wheel size fields: size, tire, tire width, rear tire, of the calculator and the Garage editor.
 const CALC_SIZE_FIELDS = ['wheelSize', 'tireType', 'tireWidth', 'rearTireType'];
 const GARAGE_SIZE_FIELDS = ['gWheelSize', 'gTire', 'gTireWidth', 'gRearTire'];
-const SIZE_LABELS = { road: ['700c', '650b', 'Mullet'], mtb: ['29"', '27.5"', 'Mullet'] };
+const SIZE_LABELS = { road: ['700c', '650b', 'Mullet'], gravel: ['700c', '650b', 'Mullet'], mtb: ['29"', '27.5"', 'Mullet'] };
 const diametersOf = sizeId => wheelDiameters($g(sizeId).value);
-const calcKind = () => (isMtbTire($g('tireType').value) ? 'mtb' : 'road');
+const calcKind = () => tireKind($g('tireType').value);
+// Road and gravel share the road wheels.
+const wheelFits = kind => key => isMtbWheel(key) === (kind === 'mtb');
 // A tire fits a rim diameter if it is made in it; tires without size data fit (see tireWidthsFor).
 const tireFits = (key, diameter) => !key || (tireWidthsFor(key, diameter)?.length ?? 1) > 0;
 
@@ -337,8 +344,8 @@ function fitTires(kind, [sizeId, tireId, widthId, rearId]) {
     size.options[2].hidden = size.options[2].disabled = kind !== 'mtb';
     if (size.selectedOptions[0]?.disabled) size.value = '622';
     const [front, rear] = diametersOf(sizeId);
-    showKind($g(tireId), kind, isMtbTire, key => tireFits(key, front));
-    showKind($g(rearId), 'mtb', key => !key || isMtbTire(key), key => tireFits(key, rear));
+    showKind($g(tireId), key => tireKind(key) === kind && tireFits(key, front));
+    showKind($g(rearId), key => !key || (isMtbTire(key) && tireFits(key, rear)));
     [$g(tireId), $g(rearId)].forEach(select => {
         if (select.selectedOptions[0]?.disabled) select.value = Array.from(select.options).find(o => !o.disabled).value;
     });
@@ -347,8 +354,8 @@ function fitTires(kind, [sizeId, tireId, widthId, rearId]) {
 
 export function setBikeKind(kind) {
     const bikeSelect = document.getElementById('bikeSelect');
-    showKind(bikeSelect, kind, key => bikeKindOf(key) === 'mtb');
-    showKind(document.getElementById('wheelSelect'), kind, isMtbWheel);
+    showKind(bikeSelect, key => bikeKindOf(key) === kind);
+    showKind(document.getElementById('wheelSelect'), wheelFits(kind));
     fitTires(kind, CALC_SIZE_FIELDS);
     // A separate rear tire is offered on MTB only.
     document.getElementById('rearTireRow').hidden = kind !== 'mtb';
@@ -357,23 +364,13 @@ export function setBikeKind(kind) {
     if (kind !== 'mtb') document.getElementById('rearTireType').value = '';
     updateRearTire();
 
-    const label = kind === 'mtb' ? 'MTB' : 'Road';
-    document.getElementById('kindLabel').textContent = label;
-    // SVG elements have no `hidden` property, only the attribute.
-    document.querySelectorAll('#kindButton .kind-icon').forEach(icon => icon.toggleAttribute('hidden', icon.dataset.kind !== kind));
-    document.getElementById('kindButton').setAttribute('aria-label', 'Bike type: ' + label);
-    document.querySelectorAll('#kindMenu [data-kind]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.kind === kind)));
+    document.querySelectorAll('input[name="bikeKind"]').forEach(input => { input.checked = input.value === kind; });
 
     // The selected bike is of the other type: switch to the first bike of this type.
     if (bikeSelect.selectedOptions[0]?.disabled) {
         bikeSelect.value = Array.from(bikeSelect.options).find(o => !o.disabled).value;
         updateBike();
     }
-}
-
-function toggleKindMenu(open = document.getElementById('kindMenu').hidden) {
-    document.getElementById('kindMenu').hidden = !open;
-    document.getElementById('kindButton').setAttribute('aria-expanded', String(open));
 }
 
 export function updateBike() {
@@ -495,7 +492,7 @@ function bikeDetails(bike) {
     return [
         ['Weight', `${bike.weight} kg`],
         ['Wheelset', optionText('wheelSelect', bike.defaultWheel)],
-        ['Wheel size', SIZE_LABELS[isMtbTire(bike.defaultTire) ? 'mtb' : 'road'][['622', '584', 'mullet'].indexOf(bike.wheelSize ?? '622')]],
+        ['Wheel size', SIZE_LABELS[tireKind(bike.defaultTire)][['622', '584', 'mullet'].indexOf(bike.wheelSize ?? '622')]],
         ['Rim width', `${bike.rimWidth || wheelsets[bike.defaultWheel]?.w} mm`],
         [bike.defaultRearTire ? 'Front tire' : 'Tire', tireLabel(bike.defaultTire, bike.defaultTireWidth)],
         ...(bike.defaultRearTire ? [['Rear tire', tireLabel(bike.defaultRearTire, bike.defaultRearTireWidth)]] : []),
@@ -537,7 +534,7 @@ function openBikeSheet() {
             name.textContent = option.textContent;
             const info = document.createElement('small');
             const bike = bikes[option.value] ?? myBikes[option.value];
-            const otherKind = option.disabled ? (bikeKindOf(option.value) === 'mtb' ? 'MTB · ' : 'Road · ') : '';
+            const otherKind = option.disabled ? KIND_LABELS[bikeKindOf(option.value)] + ' · ' : '';
             info.textContent = bike ? otherKind + bikeSummary(bike) : '';
             button.append(name, info);
             if (selected) button.insertAdjacentHTML('beforeend', '<span class="sheet-check" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>');
@@ -581,7 +578,7 @@ function garageCard(bike, data) {
     const head = document.createElement('span');
     head.className = 'garage-card-head';
     head.append(Object.assign(document.createElement('span'), { className: 'garage-card-name', textContent: bike.name }),
-        Object.assign(document.createElement('span'), { className: 'garage-card-kind', textContent: isMtbTire(bike.defaultTire) ? 'MTB' : 'Road' }));
+        Object.assign(document.createElement('span'), { className: 'garage-card-kind', textContent: KIND_LABELS[tireKind(bike.defaultTire)] }));
     const details = document.createElement('span');
     details.className = 'garage-card-details';
     bikeDetails(bike).forEach(([label, value]) => details.append(
@@ -600,7 +597,7 @@ export function editGarageBike(id, templateKey) {
     // Deleted in another window: editing it would bring it back.
     if (!source) return showGarageList();
     garageEditId = id;
-    const kind = isMtbTire(source.defaultTire) ? 'mtb' : 'road';
+    const kind = tireKind(source.defaultTire);
     $g('gName').value = id ? source.name : `My ${source.name}`;
     setHint($g('gName'), '');
     $g('gKind').value = kind;
@@ -626,7 +623,7 @@ function setGarageKind(kind) {
     const pick = select => {
         if (!select.value || select.selectedOptions[0]?.disabled) select.value = Array.from(select.options).find(o => !o.disabled).value;
     };
-    showKind($g('gWheel'), kind, isMtbWheel);
+    showKind($g('gWheel'), wheelFits(kind));
     fitTires(kind, GARAGE_SIZE_FIELDS);
     if ($g('gWheel').selectedOptions[0]?.disabled || !$g('gWheel').value) {
         pick($g('gWheel'));
@@ -901,23 +898,8 @@ export function initApp() {
         if (event.key === 'Escape') toggleSaveBike(false);
     });
     document.getElementById('deleteBikeButton')?.addEventListener('click', () => deleteMyBike());
-    document.getElementById('kindButton')?.addEventListener('click', () => toggleKindMenu());
-    document.querySelectorAll('#kindMenu [data-kind]').forEach(button => button.addEventListener('click', () => {
-        setBikeKind(button.dataset.kind);
-        toggleKindMenu(false);
-        saveSettings();
-        document.getElementById('kindButton').focus();
-    }));
-    // Close the menu on a tap outside it or on Escape.
-    document.addEventListener('click', event => {
-        if (!event.target.closest('.kind-picker')) toggleKindMenu(false);
-    });
-    document.addEventListener('keydown', event => {
-        if (event.key === 'Escape' && !document.getElementById('kindMenu').hidden) {
-            toggleKindMenu(false);
-            document.getElementById('kindButton').focus();
-        }
-    });
+    // Saved by the document's change listener, which runs after this one.
+    document.querySelectorAll('input[name="bikeKind"]').forEach(input => input.addEventListener('change', () => setBikeKind(input.value)));
     document.getElementById('undoReset')?.addEventListener('click', undoReset);
 
     // Normalize "," to "." in the field itself once the user leaves it.

@@ -58,11 +58,12 @@ Values outside these ranges are highlighted and clamped to the nearest limit. An
 | TCR Advanced 2022 | 8.4 kg | DT Swiss PR 1600 32 | Hooked, 18 mm | Giant Gavia Course | 28c | Road Race, 48/52 |
 | Giant Trance X 29" | 14 kg* | Hope Fortus 30 SC | Hooked, 30 mm | Front: Maxxis Minion DHF EXO+ (reinforced); rear: Dissector EXO | 2.5" / 2.4" | Mountain Bike, 48.5/51.5 |
 | Giant Talon XC 29" | 14 kg* | DT Swiss E 1900 | Hooked, 30 mm | Maxxis Rekon Race | 2.4" | Mountain Bike, 48.5/51.5 |
+| Gravel Bike (generic 700c) | 9.5 kg | Gravel rim (generic) | Hookless, 25 mm | Continental Terra Speed ProTection | 40 mm | Fitness, 46/54 |
 | Mountain Bike (generic 29") | 14 kg | Generic MTB rim | 30 mm, 35 PSI cap | Trail tire (standard casing) | 2.4" | Mountain Bike, 48.5/51.5 |
 
 ### Choosing a bike
 
-*Select Bike* sits at the top of the page, above the result. Tapping it opens a sheet with all your own bikes and the built-in bikes of the current type (Road or MTB), each with its weight and tires; your own bikes come first and the current one is marked. An own bike of the other type is marked "MTB" or "Road", and picking it switches the type.
+The **Road | Gravel | MTB** switch above *Select Bike* picks the bike type: one tap, and the bike, wheel and tire menus show only that type. The type follows the tire: MTB tires, the gravel groups of the tire menu (Continental Terra, Maxxis and Panaracer gravel) and road for the rest; gravel bikes use the road wheels. *Select Bike* sits at the top of the page, above the result. Tapping it opens a sheet with all your own bikes and the built-in bikes of the current type (Road or MTB), each with its weight and tires; your own bikes come first and the current one is marked. An own bike of another type is marked "Road", "Gravel" or "MTB", and picking it switches the type.
 
 ### My bikes
 
@@ -74,7 +75,7 @@ The **Garage** button in the header opens a separate view for setting up bikes w
 
 - **New bike:** the Garage shows your own bikes and, below them, every built-in bike as a card with its setup. Tap a built-in card; the editor starts as a copy of it (name, type, weight, wheelset, rim width, wheel size, front and rear tire and width, weight split). Change anything and press **Save bike**.
 - **Edit / rename:** tap a bike in the list, change any field including the name, and save. If that bike is in use, the calculator switches to the new setup.
-- **Type:** Road or MTB; the wheel and tire menus offer only that type, and the rear tire and the mullet wheel size are MTB only.
+- **Type:** Road, Gravel or MTB; the wheel and tire menus offer only that type, and the rear tire and the mullet wheel size are MTB only.
 - **Delete:** open the bike and press **Delete bike** (asks first).
 
 **Back to calculator** returns to the calculator. Garage bikes are the same saved bikes as under **My bikes**.
@@ -333,7 +334,7 @@ Run everything at once (unit tests, then the browser tests in headless Chrome or
 ```sh
 python tools/run_tests.py
 # unit: PASS 18/18
-# browser: PASS 91/91
+# browser: PASS 92/92
 ```
 
 ### CLI Tests (Node.js)

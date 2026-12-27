@@ -129,19 +129,12 @@ button.brand-mark { position: relative; padding: 0; min-height: 0; background: n
 button.brand-mark::before { content: ""; position: absolute; inset: -5px; }
 button.brand-mark img { display: block; border-radius: var(--radius-sm); }
 button.brand-mark:hover img { filter: brightness(1.25); }
-/* Bike type picker (Road / MTB), top right of the header. */
-.kind-picker { position: relative; margin-left: auto; }
 button.kind-button {
     display: inline-flex; align-items: center; gap: 8px; width: auto; min-height: 44px; padding: 6px 14px;
     border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border-strong); color: var(--text); font-size: 13px;
 }
 button.kind-button:hover { background: var(--surface-3); }
-.kind-menu {
-    position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; display: grid; gap: 4px; min-width: 160px; padding: 6px;
-    background: var(--surface-3); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); box-shadow: 0 12px 30px var(--shadow);
-}
-.kind-menu[hidden] { display: none; }
-#garageButton { margin-left: 0; }
+#garageButton { margin-left: auto; }
 #garageButton[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
 
 /* ---------- GARAGE ---------- */
@@ -167,10 +160,6 @@ button.kind-button:hover { background: var(--surface-3); }
 .garage-section { font-size: 15px; font-weight: 700; margin-bottom: 10px; }
 .garage .btn-group { margin-bottom: 14px; }
 .garage-delete { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, transparent); }
-.kind-menu button { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; text-align: left; background: none; border: none; border-radius: var(--radius-sm); color: var(--text); }
-.kind-icon[hidden] { display: none; }
-.kind-menu button:hover { background: var(--surface-2); }
-.kind-menu button[aria-pressed="true"] { color: var(--accent); }
 .brand-name { font-size: 14px; font-weight: 600; color: var(--text-muted); }
 .brand-version { font-weight: 500; color: var(--text-faint); }
 /* Phones: the icon and the version are enough beside Road and Garage. */
@@ -285,6 +274,10 @@ select option { background: var(--surface); color: var(--text); }
 }
 .picker-button:hover { border-color: var(--border-hover); }
 .bike-picker-row { margin-bottom: var(--gap); }
+/* Road / MTB above the bike picker; the chosen type in the accent colour. */
+.kind-switch { margin-bottom: 14px; }
+.kind-switch span { display: inline-flex; align-items: center; gap: 8px; }
+.segmented.kind-switch label:has(input:checked) { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 @media (min-width: 900px) { .bike-picker-row { max-width: 400px; } }
 .picker-name { font-size: 16px; font-weight: 600; }
 .picker-info, .sheet-option small { font-size: 12px; font-weight: 500; color: var(--text-muted); }

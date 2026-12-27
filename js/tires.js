@@ -79,15 +79,15 @@ export const TIRE_GROUPS = [
             ['panaracer_agilest_light', 'Agilest Light (tube)', { 622: { 23: 150, 25: 140, 28: 110 } }],
             ['panaracer_agxero_tlr', 'AGXERO TLR', { 622: { 25: 116, 28: 94, 30: 87 } }],
             ['panaracer_agxero', 'AGXERO (tube)', { 622: { 23: 152, 25: 123, 28: 108, 30: 101 } }],
-            ['panaracer_catalyst', 'Catalyst Sport (tube)', { 622: { 23: 120, 25: 110, 28: 100 } }]
+            ['panaracer_catalyst', 'Catalyst Sport (tube)', { 622: { 23: 120, 25: 110, 28: 100 } }],
+            // The older 32c TLC model of the BMC; not in today's range. A 32c slick, so it counts as a road tire.
+            ['panaracer_gravelking_slick', 'GravelKing Slick TLC (32c)', { 622: { 32: 75 } }]
         ]
     },
     {
         label: 'Panaracer gravel & CX',
         gravel: true,
         tires: [
-            // The older 32c TLC model of the BMC; not in today's range.
-            ['panaracer_gravelking_slick', 'GravelKing Slick TLC (32c)', { 622: { 32: 75 } }],
             ['panaracer_gk', 'GravelKing (slick)', { 622: { 26: 80, 28: 80, ...all([30, 35, 40, 45], 60) }, 584: { 38: 60, 42: 60, 48: 50 } }],
             ['panaracer_gk_plus', 'GravelKing Plus', { 622: all([30, 35, 40, 45], 60) }],
             ['panaracer_gk_r', 'GravelKing R', { 622: { 28: 80, ...all([30, 35, 40, 45], 60) } }],

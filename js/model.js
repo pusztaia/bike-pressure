@@ -124,6 +124,17 @@ export const bikes = {
         frameSize: '',
         tireSetup: 'Tubeless'
     },
+    // Generic gravel bike: placeholder weight, today's common 25 mm hookless rim and 40 mm tire.
+    'gravel_generic': {
+        name: 'Gravel Bike (generic 700c)',
+        weight: 9.5,
+        defaultWheel: 'gravel',
+        distroProfile: 'fitness',
+        defaultTire: 'conti_terra_speed',
+        defaultTireWidth: 40,
+        frameSize: '',
+        tireSetup: 'Tubeless'
+    },
     'mtb_generic': {
         name: 'Mountain Bike (generic 29")',
         weight: 14,
@@ -147,6 +158,7 @@ export const wheelsets = {
     'dtc1800': { type: 'hooked', limit: 110, name: 'Hooked Rim', w: 22 },
     'slr0': { type: 'hookless', limit: HOOKLESS_MAX_PSI, name: 'Hookless', w: 22.4 },
     'dtswiss': { type: 'hooked', limit: 110, name: 'Hooked Rim', w: 18.0 },
+    'gravel': { type: 'hookless', limit: HOOKLESS_MAX_PSI, name: 'Gravel Hookless', w: 25 },
     // shortcut: generic conservative 35 PSI (2.4 bar) cap; most MTB tires and rims allow more.
     'mtb': { type: 'mtb', mtb: true, limit: 35, name: 'MTB Rim', w: 30 },
     // Hope Fortus (Pro 5 data sheets, hopetech.com, read 2026-12): recommended
